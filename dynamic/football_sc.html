@@ -58,60 +58,20 @@
             pointer-events: auto;
         }
 
-        .sim-banner {
-            position: absolute;
-            top: 10px;
-            left: 4.5%;
-            width: 91%;
-            background: rgba(15, 23, 42, 0.9);
-            color: white;
-            padding: 0.75rem 1rem;
-            border-radius: 14px;
-            font-size: 0.88rem;
-            font-weight: 600;
-            line-height: 1.35;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.25s;
-            text-align: center;
-            z-index: 10;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-        .sim-banner.active {
-            opacity: 1;
-        }
-
-        .sim-decision-panel {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: linear-gradient(to top, rgba(15, 23, 42, 0.92), transparent);
-            padding: 3.5rem 1.15rem 1.15rem 1.15rem;
-            display: flex;
-            gap: 0.65rem;
-            transform: translateY(100%);
-            transition: transform 0.3s ease;
-            z-index: 10;
-        }
-        .sim-decision-panel.active {
-            transform: translateY(0);
-        }
-
         .sim-btn {
             color: white;
             font-weight: 700;
-            padding: 0.85rem 0.9rem;
+            padding: 0.75rem 0.9rem;
             border-radius: 9999px;
-            border: 2.5px solid white;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
-            transition: transform 0.1s;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+            transition: transform 0.1s, filter 0.15s;
             cursor: pointer;
             width: 100%;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             line-height: 1.2;
         }
+        .sim-btn:hover { filter: brightness(1.05); }
         .sim-btn:active { transform: scale(0.96); }
         .sim-btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
         .sim-btn-action { background: linear-gradient(135deg, #f59e0b, #d97706); }
@@ -252,26 +212,15 @@
         </header>
 
         <!-- Centered Interactive Pitch -->
-        <main class="flex-1 flex flex-col items-center justify-center px-4 py-5">
+        <main class="flex-1 flex flex-col items-center justify-center px-4 py-4">
             <div class="w-full max-w-[400px] bg-white rounded-3xl p-3 shadow-lg border border-slate-200">
+                <!-- Top Instruction Card (above pitch so opposition goal is unobstructed) -->
+                <div id="play-banner" class="mb-2.5 bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] font-semibold leading-snug text-center shadow-sm border border-slate-800 transition-opacity duration-200">
+                    <span id="play-banner-text">Instruktion</span>
+                </div>
+
                 <div class="pitch-wrapper">
                     <canvas id="playCanvas" class="pitch-canvas cursor-pointer"></canvas>
-
-                    <!-- Top Instruction Banner -->
-                    <div id="play-banner" class="sim-banner">
-                        <span id="play-banner-text">Instruktion</span>
-                    </div>
-
-                    <!-- Auto-Play Pill Indicator -->
-                    <div id="play-auto-badge" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-indigo-600/95 text-white text-xs font-extrabold shadow-lg border border-white/40 flex items-center gap-1.5 pointer-events-none">
-                        <span class="animate-pulse">⏩</span> Auto-afspiller spilsekvens...
-                    </div>
-
-                    <!-- Bottom Decision Buttons (for type === 'action') -->
-                    <div id="play-decision-panel" class="sim-decision-panel">
-                        <button id="play-btn-opt-0" type="button" class="sim-btn sim-btn-action w-1/2">Valg 1</button>
-                        <button id="play-btn-opt-1" type="button" class="sim-btn sim-btn-dribble w-1/2">Valg 2</button>
-                    </div>
 
                     <!-- Step / Scenario Result Overlay -->
                     <div id="play-result-screen" class="sim-overlay">
@@ -293,17 +242,37 @@
                     </div>
                 </div>
 
-                <!-- Step Navigation Bar (Go Backwards / Replay Current Step) -->
-                <div class="mt-3 px-1 flex items-center justify-between gap-2">
-                    <button id="btn-play-prev-step" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-200 transition flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Gå tilbage til forrige trin">
-                        <span>⏮️</span> Forrige
-                    </button>
-
-                    <div id="play-step-pills" class="flex items-center justify-center gap-1.5 flex-wrap">
-                        <!-- Clickable step pills populated dynamically -->
+                <!-- Action / Decision Bar (below pitch so players & ball are unobstructed) -->
+                <div class="mt-2.5 min-h-[46px] flex items-center justify-center">
+                    <!-- Decision Buttons (for type === 'action') -->
+                    <div id="play-decision-panel" class="w-full flex gap-2">
+                        <button id="play-btn-opt-0" type="button" class="sim-btn sim-btn-action w-1/2">Valg 1</button>
+                        <button id="play-btn-opt-1" type="button" class="sim-btn sim-btn-dribble w-1/2">Valg 2</button>
                     </div>
 
-                    <button id="btn-play-replay-step" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold border border-indigo-200 transition flex items-center gap-1 cursor-pointer shrink-0" title="Afspil dette trin igen">
+                    <!-- Zone Prompt Pill (for type === 'zone') -->
+                    <div id="play-zone-hint" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold text-center">
+                        🎯 Tryk på den rigtige zone på banen
+                    </div>
+
+                    <!-- Auto-Play Pill Indicator (for type === 'autoplay') -->
+                    <div id="play-auto-badge" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-indigo-600 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5">
+                        <span class="animate-pulse">⏩</span> Auto-afspiller spilsekvens...
+                    </div>
+
+                    <!-- Animating Status Pill -->
+                    <div id="play-anim-badge" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold text-center">
+                        🎬 Afspiller situation...
+                    </div>
+                </div>
+
+                <!-- Step Navigation Bar (Go Backwards / Replay Current Step) -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100 px-1 flex items-center justify-between gap-2">
+                    <button id="play-btn-prev-step" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-300 transition flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Gå tilbage til forrige trin">
+                        <span>⏮️</span> Forrige
+                    </button>
+                    <div id="play-step-pills" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
+                    <button id="play-btn-replay-step" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold border border-indigo-200 transition flex items-center gap-1 cursor-pointer shrink-0" title="Genspil dette trin">
                         <span>🔁</span> Genspil
                     </button>
                 </div>
@@ -826,7 +795,7 @@
     <!-- MODAL D: COACH TEST SIMULATION MODAL                                  -->
     <!-- ===================================================================== -->
     <div id="modal-test" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="w-full max-w-[420px] bg-white rounded-2xl shadow-2xl overflow-hidden my-auto">
+        <div class="w-full max-w-[420px] bg-white rounded-3xl shadow-2xl overflow-hidden my-auto">
             <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
                 <div>
                     <p id="sim-scen-sub" class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold">Coach Forhåndsvisning • 8v8</p>
@@ -837,32 +806,46 @@
                 </button>
             </div>
 
-            <div class="relative w-full aspect-[400/550] bg-emerald-400">
-                <canvas id="simCanvas" class="w-full h-full block cursor-pointer"></canvas>
-
-                <div id="sim-banner" class="sim-banner">
+            <div class="p-3 bg-white">
+                <!-- Top Instruction Card (above pitch) -->
+                <div id="sim-banner" class="mb-2.5 bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] font-semibold leading-snug text-center shadow-sm border border-slate-800 transition-opacity duration-200">
                     <span id="sim-banner-text">Instruktion</span>
                 </div>
 
-                <div id="sim-auto-badge" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-indigo-600/95 text-white text-xs font-extrabold shadow-lg border border-white/40 flex items-center gap-1.5 pointer-events-none">
-                    <span class="animate-pulse">⏩</span> Auto-afspiller spilsekvens...
+                <div class="pitch-wrapper">
+                    <canvas id="simCanvas" class="w-full h-full block cursor-pointer"></canvas>
+
+                    <div id="sim-result-screen" class="sim-overlay">
+                        <div class="bg-white rounded-2xl p-6 w-full shadow-2xl">
+                            <div id="sim-dots" class="flex justify-center gap-2 mb-3"></div>
+                            <div id="sim-result-icon" class="text-5xl mb-2">✅</div>
+                            <h4 id="sim-result-title" class="text-xl font-extrabold text-slate-800 mb-2">Trin 1 klaret!</h4>
+                            <p id="sim-result-text" class="text-slate-600 text-sm font-medium mb-5">Feedback</p>
+                            <button id="sim-btn-next" type="button" class="sim-btn sim-btn-primary">Næste Trin</button>
+                            <button id="sim-btn-prev-overlay" type="button" class="hidden mt-2 w-full py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+                                ← Tilbage til forrige trin
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <div id="sim-decision-panel" class="sim-decision-panel">
-                    <button id="sim-btn-opt-0" type="button" class="sim-btn sim-btn-action w-1/2">Valg 1</button>
-                    <button id="sim-btn-opt-1" type="button" class="sim-btn sim-btn-dribble w-1/2">Valg 2</button>
-                </div>
+                <!-- Action / Decision Bar (below pitch) -->
+                <div class="mt-2.5 min-h-[46px] flex items-center justify-center">
+                    <div id="sim-decision-panel" class="w-full flex gap-2">
+                        <button id="sim-btn-opt-0" type="button" class="sim-btn sim-btn-action w-1/2">Valg 1</button>
+                        <button id="sim-btn-opt-1" type="button" class="sim-btn sim-btn-dribble w-1/2">Valg 2</button>
+                    </div>
 
-                <div id="sim-result-screen" class="sim-overlay">
-                    <div class="bg-white rounded-2xl p-6 w-full shadow-2xl">
-                        <div id="sim-dots" class="flex justify-center gap-2 mb-3"></div>
-                        <div id="sim-result-icon" class="text-5xl mb-2">✅</div>
-                        <h4 id="sim-result-title" class="text-xl font-extrabold text-slate-800 mb-2">Trin 1 klaret!</h4>
-                        <p id="sim-result-text" class="text-slate-600 text-sm font-medium mb-5">Feedback</p>
-                        <button id="sim-btn-next" type="button" class="sim-btn sim-btn-primary">Næste Trin</button>
-                        <button id="sim-btn-prev-overlay" type="button" class="hidden mt-2 w-full py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
-                            ← Tilbage til forrige trin
-                        </button>
+                    <div id="sim-zone-hint" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold text-center">
+                        🎯 Tryk på den rigtige zone på banen
+                    </div>
+
+                    <div id="sim-auto-badge" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-indigo-600 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5">
+                        <span class="animate-pulse">⏩</span> Auto-afspiller spilsekvens...
+                    </div>
+
+                    <div id="sim-anim-badge" class="hidden w-full py-2.5 px-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold text-center">
+                        🎬 Afspiller situation...
                     </div>
                 </div>
             </div>
@@ -2856,6 +2839,44 @@
         }
     }
 
+    function renderStepNavigationUI(prefix, scen, currentIdx, onJumpToPhase) {
+        const prevBtn = document.getElementById(`${prefix}-btn-prev-step`);
+        const pillsWrap = document.getElementById(`${prefix}-step-pills`);
+        if (prevBtn) {
+            prevBtn.disabled = currentIdx <= 0;
+        }
+        if (!pillsWrap) return;
+        pillsWrap.innerHTML = '';
+        scen.phases.forEach((ph, idx) => {
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            const isCurrent = idx === currentIdx;
+            const isPast = idx < currentIdx;
+            const isFuture = idx > currentIdx;
+            const autoTag = ph.type === 'autoplay' ? ' ⏩' : '';
+            pill.textContent = `${idx + 1}${autoTag}`;
+            pill.disabled = isFuture;
+            pill.title = isFuture
+                ? `Trin ${idx + 1} (ikke låst op endnu)`
+                : isCurrent
+                    ? `Trin ${idx + 1} (aktivt – klik for at genspille)`
+                    : `Gå tilbage til trin ${idx + 1}`;
+
+            if (isCurrent) {
+                pill.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-extrabold shadow-sm cursor-pointer';
+            } else if (isPast) {
+                pill.className = 'px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-[11px] font-extrabold transition cursor-pointer';
+            } else {
+                pill.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold cursor-not-allowed';
+            }
+
+            if (!isFuture) {
+                pill.addEventListener('click', () => onJumpToPhase(idx));
+            }
+            pillsWrap.appendChild(pill);
+        });
+    }
+
     function initPlayPhase() {
         const total = playState.scen.phases.length;
         const ph = playState.scen.phases[playState.phaseIdx];
@@ -2865,15 +2886,21 @@
         playState.particles = [];
 
         document.getElementById('play-step-label').textContent = `Trin ${playState.phaseIdx + 1} af ${total}`;
-        document.getElementById('play-banner-text').textContent = ph.instruction;
-        document.getElementById('play-banner').classList.toggle('active', !!ph.instruction);
+        document.getElementById('play-banner-text').textContent = ph.instruction || 'Følg spillet på banen';
+        document.getElementById('play-banner').classList.remove('opacity-60');
         document.getElementById('play-result-screen').classList.remove('active');
 
         const panel = document.getElementById('play-decision-panel');
+        const zoneHint = document.getElementById('play-zone-hint');
         const autoBadge = document.getElementById('play-auto-badge');
+        const animBadge = document.getElementById('play-anim-badge');
+
+        panel.classList.add('hidden');
+        zoneHint.classList.add('hidden');
+        autoBadge.classList.add('hidden');
+        animBadge.classList.add('hidden');
 
         if (ph.type === 'autoplay') {
-            panel.classList.remove('active');
             autoBadge.classList.remove('hidden');
             playState.isCorrect = true;
             playState.feedback = ph.instruction || 'Spillet folder sig ud!';
@@ -2881,17 +2908,15 @@
             playState.animDuration = ph.autoDuration || 1500;
             playState.status = 'ANIMATING';
         } else if (ph.type === 'action') {
-            autoBadge.classList.add('hidden');
             playState.status = 'WAITING';
             playState.animDuration = ANIM_DURATION;
             document.getElementById('play-btn-opt-0').textContent = ph.options[0].label;
             document.getElementById('play-btn-opt-1').textContent = ph.options[1].label;
-            panel.classList.add('active');
+            panel.classList.remove('hidden');
         } else {
-            autoBadge.classList.add('hidden');
             playState.status = 'WAITING';
             playState.animDuration = ANIM_DURATION;
-            panel.classList.remove('active');
+            zoneHint.classList.remove('hidden');
         }
 
         const dotsWrap = document.getElementById('play-dots');
@@ -2902,46 +2927,22 @@
             dotsWrap.appendChild(d);
         });
 
-        // Update backwards & replay navigation controls
-        const prevBtn = document.getElementById('btn-play-prev-step');
-        if (prevBtn) {
-            prevBtn.disabled = playState.phaseIdx === 0;
-            prevBtn.innerHTML = playState.phaseIdx > 0
-                ? `<span>⏮️</span> Trin ${playState.phaseIdx}`
-                : `<span>⏮️</span> Forrige`;
-        }
+        renderStepNavigationUI('play', playState.scen, playState.phaseIdx, (targetIdx) => {
+            playState.phaseIdx = targetIdx;
+            initPlayPhase();
+        });
+    }
 
-        const pillsWrap = document.getElementById('play-step-pills');
-        if (pillsWrap) {
-            pillsWrap.innerHTML = '';
-            playState.scen.phases.forEach((stepPh, idx) => {
-                const pill = document.createElement('button');
-                pill.type = 'button';
-                const isCurrent = idx === playState.phaseIdx;
-                const isVisited = idx < playState.phaseIdx;
-                const autoTag = stepPh.type === 'autoplay' ? ' ⏩' : '';
-                pill.textContent = `${idx + 1}${autoTag}`;
-                pill.disabled = !isCurrent && !isVisited;
-
-                if (isCurrent) {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold shadow-sm cursor-pointer';
-                    pill.title = `Genspil trin ${idx + 1}`;
-                } else if (isVisited) {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-bold transition cursor-pointer';
-                    pill.title = `Gå tilbage til trin ${idx + 1}`;
-                } else {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed';
-                }
-
-                pill.addEventListener('click', () => {
-                    if (idx <= playState.phaseIdx) {
-                        playState.phaseIdx = idx;
-                        initPlayPhase();
-                    }
-                });
-                pillsWrap.appendChild(pill);
-            });
-        }
+    function spawnConfetti(stateObj) {
+        const cols = ['#fde047', '#3b82f6', '#ef4444', '#10b981'];
+        stateObj.particles = Array.from({ length: 80 }, () => ({
+            x: 200 + (Math.random() - 0.5) * 60,
+            y: 260,
+            vx: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 1) * 10 - 2,
+            size: Math.random() * 6 + 4,
+            color: cols[Math.floor(Math.random() * cols.length)]
+        }));
     }
 
     function handlePlayChoice(choice) {
@@ -2953,25 +2954,16 @@
         playState.status = 'ANIMATING';
         playState.animStart = 0;
 
-        document.getElementById('play-decision-panel').classList.remove('active');
-        document.getElementById('play-banner').classList.remove('active');
+        document.getElementById('play-decision-panel').classList.add('hidden');
+        document.getElementById('play-zone-hint').classList.add('hidden');
+        document.getElementById('play-auto-badge').classList.add('hidden');
+        document.getElementById('play-anim-badge').classList.remove('hidden');
+        document.getElementById('play-banner').classList.add('opacity-60');
 
         const isLast = playState.phaseIdx === playState.scen.phases.length - 1;
         if (playState.isCorrect && isLast) {
             spawnConfetti(playState);
         }
-    }
-
-    function spawnConfetti(targetState) {
-        const cols = ['#fde047', '#3b82f6', '#ef4444', '#10b981'];
-        targetState.particles = Array.from({ length: 85 }, () => ({
-            x: 200 + (Math.random() - 0.5) * 60,
-            y: 270,
-            vx: (Math.random() - 0.5) * 10,
-            vy: (Math.random() - 1) * 10 - 2,
-            size: Math.random() * 6 + 4,
-            color: cols[Math.floor(Math.random() * cols.length)]
-        }));
     }
 
     function showPlayResult() {
@@ -2983,16 +2975,15 @@
         const prevOverlayBtn = document.getElementById('play-btn-prev-overlay');
         const backListBtn = document.getElementById('play-btn-back-list');
 
-        if (prevOverlayBtn) {
-            prevOverlayBtn.classList.toggle('hidden', playState.phaseIdx === 0);
-        }
+        document.getElementById('play-anim-badge').classList.add('hidden');
+        document.getElementById('play-auto-badge').classList.add('hidden');
 
         text.textContent = playState.feedback;
         if (playState.isCorrect) {
             icon.textContent = isLast ? '⚽🏆' : '✅';
-            title.textContent = isLast ? 'Mål! Perfekt Angreb!' : `Trin ${playState.phaseIdx + 1} Klaret!`;
+            title.textContent = isLast ? 'Mål! Perfekt Spillet!' : `Trin ${playState.phaseIdx + 1} Klaret!`;
             title.style.color = '#15803d';
-            btn.textContent = isLast ? 'Spil scenariet igen' : 'Næste Trin';
+            btn.textContent = isLast ? 'Spil scenariet igen' : 'Næste Trin →';
             btn.className = 'sim-btn sim-btn-primary';
             backListBtn.classList.toggle('hidden', !isLast);
         } else {
@@ -3003,6 +2994,11 @@
             btn.className = 'sim-btn sim-btn-action';
             backListBtn.classList.add('hidden');
         }
+
+        if (prevOverlayBtn) {
+            prevOverlayBtn.classList.toggle('hidden', playState.phaseIdx <= 0);
+        }
+
         document.getElementById('play-result-screen').classList.add('active');
     }
 
@@ -3013,15 +3009,15 @@
 
         if (playState.status === 'ANIMATING') {
             if (!playState.animStart) playState.animStart = timestamp;
-            const t = Math.min((timestamp - playState.animStart) / playState.animDuration, 1);
+            const dur = playState.animDuration || ANIM_DURATION;
+            const t = Math.min((timestamp - playState.animStart) / dur, 1);
             playState.snapshot = interpolateSnapshots(ph.start, playState.targetSnapshot, easeOut(t));
 
             if (t >= 1) {
+                document.getElementById('play-anim-badge').classList.add('hidden');
                 if (ph.type === 'autoplay') {
                     playState.status = 'AUTO_HOLD';
                     playState.autoHoldStart = timestamp;
-                    const isLast = playState.phaseIdx === playState.scen.phases.length - 1;
-                    if (isLast) spawnConfetti(playState);
                 } else {
                     playState.status = 'RESULT';
                     showPlayResult();
@@ -3030,7 +3026,6 @@
         } else if (playState.status === 'AUTO_HOLD') {
             if (timestamp - playState.autoHoldStart >= 650) {
                 document.getElementById('play-auto-badge').classList.add('hidden');
-                document.getElementById('play-banner').classList.remove('active');
                 const isLast = playState.phaseIdx === playState.scen.phases.length - 1;
                 if (isLast) {
                     playState.status = 'RESULT';
@@ -3051,7 +3046,7 @@
 
         renderSnapshot(playCtx, playState.snapshot, ph.actor, playState.status === 'WAITING');
 
-        if ((playState.status === 'RESULT' || playState.status === 'AUTO_HOLD') && playState.isCorrect && playState.phaseIdx === playState.scen.phases.length - 1) {
+        if (playState.status === 'RESULT' && playState.isCorrect && playState.phaseIdx === playState.scen.phases.length - 1) {
             playState.particles.forEach(pt => {
                 playCtx.fillStyle = pt.color;
                 playCtx.fillRect(pt.x, pt.y, pt.size, pt.size);
@@ -3067,25 +3062,24 @@
     document.getElementById('btn-back-to-overview').addEventListener('click', () => switchView('overview'));
     document.getElementById('play-btn-back-list').addEventListener('click', () => switchView('overview'));
     document.getElementById('btn-restart-play').addEventListener('click', () => {
-        if (playState.scen) {
-            playState.phaseIdx = 0;
-            initPlayPhase();
-        }
+        playState.phaseIdx = 0;
+        initPlayPhase();
     });
 
-    function goPlayPreviousStep() {
-        if (playState.scen && playState.phaseIdx > 0) {
+    document.getElementById('play-btn-prev-step').addEventListener('click', () => {
+        if (playState.phaseIdx > 0) {
             playState.phaseIdx--;
             initPlayPhase();
         }
-    }
-
-    document.getElementById('btn-play-prev-step').addEventListener('click', goPlayPreviousStep);
-    document.getElementById('play-btn-prev-overlay').addEventListener('click', goPlayPreviousStep);
-    document.getElementById('btn-play-replay-step').addEventListener('click', () => {
-        if (playState.scen) {
+    });
+    document.getElementById('play-btn-prev-overlay').addEventListener('click', () => {
+        if (playState.phaseIdx > 0) {
+            playState.phaseIdx--;
             initPlayPhase();
         }
+    });
+    document.getElementById('play-btn-replay-step').addEventListener('click', () => {
+        initPlayPhase();
     });
 
     document.getElementById('play-btn-opt-0').addEventListener('click', () => {
@@ -3097,30 +3091,20 @@
         if (ph.type === 'action') handlePlayChoice(ph.options[1]);
     });
 
-    function getCanvasCoords(canvas, evt) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-        return {
-            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
-            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
-        };
-    }
-
-    function onPlayCanvasClick(e) {
+    function onPlayCanvasTap(e) {
         if (playState.status !== 'WAITING') return;
         const ph = playState.scen.phases[playState.phaseIdx];
         if (ph.type !== 'zone') return;
         const pt = getCanvasCoords(playCanvas, e);
         for (const z of ph.zones) {
-            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 15) {
+            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 16) {
                 handlePlayChoice(z);
                 break;
             }
         }
     }
-    playCanvas.addEventListener('mousedown', onPlayCanvasClick);
-    playCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPlayCanvasClick(e); }, { passive: false });
+    playCanvas.addEventListener('mousedown', onPlayCanvasTap);
+    playCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPlayCanvasTap(e); }, { passive: false });
 
     document.getElementById('play-btn-next').addEventListener('click', () => {
         if (playState.isCorrect) {
@@ -3133,18 +3117,18 @@
     });
 
     // =========================================================================
-    // VIEW 3: COACH PIN GATE & PROTECTED COACH MODE
+    // VIEW 3: COACH MODE PIN GATE & SCENARIO BUILDER
     // =========================================================================
     const modalPin = document.getElementById('modal-pin');
-    const pinInput = document.getElementById('input-coach-pin');
-    const pinError = document.getElementById('pin-error-msg');
+    const inputPin = document.getElementById('input-coach-pin');
+    const pinErr = document.getElementById('pin-error-msg');
 
     document.getElementById('btn-open-coach-gate').addEventListener('click', () => {
-        pinInput.value = '';
-        pinError.classList.add('hidden');
+        inputPin.value = '';
+        pinErr.classList.add('hidden');
         modalPin.classList.remove('hidden');
         modalPin.classList.add('flex');
-        setTimeout(() => pinInput.focus(), 50);
+        setTimeout(() => inputPin.focus(), 50);
     });
 
     document.getElementById('btn-cancel-pin').addEventListener('click', () => {
@@ -3152,21 +3136,20 @@
         modalPin.classList.remove('flex');
     });
 
-    function verifyCoachPin() {
-        const entered = pinInput.value.trim();
-        if (entered === coachPin) {
+    function attemptUnlockCoach() {
+        if (inputPin.value.trim() === coachPin) {
             modalPin.classList.add('hidden');
             modalPin.classList.remove('flex');
-            enterCoachMode();
+            openCoachMode();
         } else {
-            pinError.classList.remove('hidden');
-            pinInput.select();
+            pinErr.classList.remove('hidden');
+            inputPin.select();
         }
     }
 
-    document.getElementById('btn-submit-pin').addEventListener('click', verifyCoachPin);
-    pinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') verifyCoachPin();
+    document.getElementById('btn-submit-pin').addEventListener('click', attemptUnlockCoach);
+    inputPin.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptUnlockCoach();
     });
 
     // Change PIN Modal
@@ -3181,12 +3164,12 @@
         modalChangePin.classList.remove('flex');
     });
     document.getElementById('btn-save-new-pin').addEventListener('click', async () => {
-        const nextPin = document.getElementById('input-new-pin').value.trim();
-        if (nextPin.length < 4) {
-            showToast('Koden skal være mindst 4 tegn', '⚠️');
+        const val = document.getElementById('input-new-pin').value.trim();
+        if (val.length < 4) {
+            showToast('PIN-koden skal være mindst 4 tegn', '⚠️');
             return;
         }
-        coachPin = nextPin;
+        coachPin = val;
         if (isCloudReady && db) {
             const metaDoc = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'settings', 'coachMeta');
             await setDoc(metaDoc, { pin: coachPin }, { merge: true });
@@ -3196,180 +3179,13 @@
         showToast('Ny Coach PIN gemt! Husk at downloade HTML til GitHub.');
     });
 
-    // Enter & Exit Coach Mode
-    let editorLoopStarted = false;
-
-    function enterCoachMode() {
-        setupHiDPICanvas(editorCanvas, editorCtx);
-        if (scenarios.length === 0) {
-            scenarios = getDefaultScenarios();
-        }
-        loadScenarioIntoEditor(scenarios[0]);
-        switchView('coach');
-        if (!editorLoopStarted) {
-            editorLoopStarted = true;
-            requestAnimationFrame(renderEditor);
-        }
-    }
-
-    document.getElementById('btn-exit-coach').addEventListener('click', () => {
-        switchView('overview');
-    });
-
-    function markUnsaved(flag = true) {
-        hasUnsavedChanges = flag;
-        document.getElementById('unsaved-badge').classList.toggle('hidden', !flag);
-    }
-
-    function loadScenarioIntoEditor(scen) {
-        editingScenario = normalizeScenario(deepClone(scen), scen.docId);
-        currentPhaseIdx = 0;
-        editMode = 'start';
-        editorAnim.active = false;
-        markUnsaved(false);
-        renderCoachScenarioStrip();
-        syncCoachUI();
-    }
-
-    function renderCoachScenarioStrip() {
-        const strip = document.getElementById('coach-scenario-list');
-        if (!strip) return;
-        strip.innerHTML = '';
-
-        scenarios.forEach(s => {
-            const isSelected = editingScenario && s.docId === editingScenario.docId;
-            const fmt = getScenarioFormatLabel(s);
-            const indoorIcon = s.pitchType === 'indoor' ? '🏟️ ' : '';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = isSelected
-                ? 'px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm shrink-0 flex items-center gap-2 cursor-pointer'
-                : 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center gap-2 transition cursor-pointer';
-            btn.innerHTML = `
-                <span class="px-1.5 py-0.5 rounded bg-blue-500/20 ${isSelected ? 'text-blue-200' : 'text-blue-700'} text-[10px] font-extrabold">${fmt}</span>
-                <span>${indoorIcon}#${s.id} ${escapeHTML(s.title)}</span>
-            `;
-            btn.addEventListener('click', () => {
-                loadScenarioIntoEditor(s);
-            });
-            strip.appendChild(btn);
-        });
-    }
-
-    // Save Scenario Button
-    document.getElementById('btn-save-scenario').addEventListener('click', async () => {
-        if (!editingScenario) return;
-        const btn = document.getElementById('btn-save-scenario');
-        btn.disabled = true;
-        try {
-            const saved = await persistScenario(editingScenario);
-            editingScenario = deepClone(saved);
-            markUnsaved(false);
-            renderCoachScenarioStrip();
-            showToast(isCloudReady ? 'Gemt i skyen!' : 'Scenarie opdateret! Klar til GitHub HTML download.');
-        } catch (err) {
-            showToast('Fejl ved lagring: ' + err.message, '⚠️');
-        } finally {
-            btn.disabled = false;
-        }
-    });
-
-    // New, Duplicate, Delete Scenario
-    document.getElementById('btn-new-scenario').addEventListener('click', async () => {
-        const maxId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0);
-        const fresh = normalizeScenario({
-            docId: `scen_${Date.now()}`,
-            id: maxId + 1,
-            pitchType: 'outdoor',
-            title: `Nyt 8v8 Scenarie #${maxId + 1}`,
-            phases: [createBlankPhase(0, 8, 8), createBlankPhase(1, 8, 8), createBlankPhase(2, 8, 8)]
-        });
-        await persistScenario(fresh);
-        loadScenarioIntoEditor(fresh);
-        showToast('Nyt scenarie oprettet');
-    });
-
-    document.getElementById('btn-duplicate-scenario').addEventListener('click', async () => {
-        if (!editingScenario) return;
-        const maxId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0);
-        const copy = normalizeScenario({
-            ...deepClone(editingScenario),
-            docId: `scen_${Date.now()}`,
-            id: maxId + 1,
-            title: `${editingScenario.title} (Kopi)`
-        });
-        await persistScenario(copy);
-        loadScenarioIntoEditor(copy);
-        showToast('Scenarie duplikeret', '📋');
-    });
-
-    document.getElementById('btn-delete-scenario').addEventListener('click', async () => {
-        if (!editingScenario) return;
-        if (scenarios.length <= 1) {
-            showToast('Du skal beholde mindst ét scenarie', '⚠️');
-            return;
-        }
-        const delId = editingScenario.docId;
-        await removeScenarioFromStore(delId);
-        loadScenarioIntoEditor(scenarios[0]);
-        showToast('Scenarie slettet', '🗑️');
-    });
-
-    // =========================================================================
-    // SELF-CONTAINED HTML EXPORT FOR GITHUB PAGES
-    // =========================================================================
-    function downloadUpdatedHTMLForGitHub() {
-        if (editingScenario) {
-            const idx = scenarios.findIndex(s => s.docId === editingScenario.docId);
-            if (idx >= 0) {
-                scenarios[idx] = normalizeScenario(editingScenario, editingScenario.docId);
-            }
-        }
-
-        const cleanScenarios = scenarios.map(s => normalizeScenario(s, s.docId));
-        const safeJsonScenarios = JSON.stringify(cleanScenarios, null, 2).replace(/<\/script>/gi, '<\\/script>');
-        const safeJsonFirebase = activeFirebaseConfig
-            ? JSON.stringify(activeFirebaseConfig, null, 2).replace(/<\/script>/gi, '<\\/script>')
-            : 'null';
-        const safePin = JSON.stringify(String(coachPin || '1234'));
-
-        const embeddedBlock = [
-            '// EMBEDDED_CONFIG_START',
-            `    window.__EMBEDDED_COACH_PIN__ = ${safePin};`,
-            `    window.__EMBEDDED_FIREBASE_CONFIG__ = ${safeJsonFirebase};`,
-            `    window.__EMBEDDED_SCENARIOS__ = ${safeJsonScenarios};`,
-            '    // EMBEDDED_CONFIG_END'
-        ].join('\n');
-
-        let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        html = html.replace(
-            /\/\/ EMBEDDED_CONFIG_START[\s\S]*?\/\/ EMBEDDED_CONFIG_END/,
-            () => embeddedBlock
-        );
-
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'index.html';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        markUnsaved(false);
-        showToast('index.html downloadet med alle dine scenarier!', '⬇️');
-    }
-
-    document.getElementById('btn-download-github-html').addEventListener('click', downloadUpdatedHTMLForGitHub);
-    document.getElementById('btn-modal-download-html').addEventListener('click', downloadUpdatedHTMLForGitHub);
-
-    // Cloud Setup Modal
+    // GitHub / Cloud Setup Modal
     const modalCloudSetup = document.getElementById('modal-cloud-setup');
     document.getElementById('btn-open-cloud-setup').addEventListener('click', () => {
+        document.getElementById('firebase-config-error').classList.add('hidden');
         if (activeFirebaseConfig) {
             document.getElementById('input-firebase-config').value = JSON.stringify(activeFirebaseConfig, null, 2);
         }
-        document.getElementById('firebase-config-error').classList.add('hidden');
         modalCloudSetup.classList.remove('hidden');
         modalCloudSetup.classList.add('flex');
     });
@@ -3387,16 +3203,21 @@
             return;
         }
         try {
-            const parsed = Function('"use strict"; return (' + raw + ');')();
+            const cleaned = raw.replace(/^(const|let|var)\s+\w+\s*=\s*/, '').replace(/;\s*$/, '');
+            const parsed = Function('"use strict"; return (' + cleaned + ');')();
             if (!parsed || !parsed.apiKey || !parsed.projectId) {
                 throw new Error('Objektet mangler apiKey eller projectId.');
             }
             const ok = await initCloudConnection(parsed);
             if (!ok) throw new Error('Kunne ikke oprette forbindelse til Firebase.');
+            for (const s of scenarios) {
+                await persistScenario(s);
+            }
             errEl.classList.add('hidden');
             modalCloudSetup.classList.add('hidden');
             modalCloudSetup.classList.remove('flex');
-            downloadUpdatedHTMLForGitHub();
+            downloadGitHubHTML();
+            showToast('Forbundet til Sky & index.html med nøgle downloadet!');
         } catch (err) {
             errEl.textContent = 'Fejl: ' + err.message;
             errEl.classList.remove('hidden');
@@ -3404,7 +3225,169 @@
     });
 
     // =========================================================================
-    // COACH EDITOR CANVAS & CONTROLS (1v1 – 8v8 + AUTOPLAY + INDOOR)
+    // ONE-CLICK STANDALONE HTML EXPORT FOR GITHUB PAGES
+    // =========================================================================
+    function downloadGitHubHTML() {
+        if (hasUnsavedChanges && editingScenario) {
+            const clean = normalizeScenario(editingScenario, editingScenario.docId);
+            const idx = scenarios.findIndex(s => s.docId === clean.docId);
+            if (idx >= 0) scenarios[idx] = clean;
+            else scenarios.push(clean);
+            scenarios.sort((a, b) => (a.id - b.id) || a.title.localeCompare(b.title));
+            hasUnsavedChanges = false;
+            document.getElementById('unsaved-badge').classList.add('hidden');
+            renderCoachScenarioStrip();
+        }
+
+        const fullDocHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const safeScenariosJson = JSON.stringify(scenarios, null, 2).replace(/<\/script>/gi, '<\\/script>');
+        const safeConfigJson = activeFirebaseConfig ? JSON.stringify(activeFirebaseConfig) : 'null';
+
+        const replacementBlock = [
+            '// EMBEDDED_CONFIG_START',
+            `    window.__EMBEDDED_COACH_PIN__ = ${JSON.stringify(coachPin)};`,
+            `    window.__EMBEDDED_FIREBASE_CONFIG__ = ${safeConfigJson};`,
+            `    window.__EMBEDDED_SCENARIOS__ = ${safeScenariosJson};`,
+            '    // EMBEDDED_CONFIG_END'
+        ].join('\n');
+
+        const updatedHtml = fullDocHtml.replace(
+            /\/\/ EMBEDDED_CONFIG_START[\s\S]*?\/\/ EMBEDDED_CONFIG_END/,
+            () => replacementBlock
+        );
+
+        const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast('index.html downloadet! Upload den til dit GitHub repo.', '⬇️');
+    }
+
+    document.getElementById('btn-download-github-html').addEventListener('click', downloadGitHubHTML);
+    document.getElementById('btn-modal-download-html').addEventListener('click', () => {
+        modalCloudSetup.classList.add('hidden');
+        modalCloudSetup.classList.remove('flex');
+        downloadGitHubHTML();
+    });
+
+    // =========================================================================
+    // COACH WORKSPACE MANAGEMENT
+    // =========================================================================
+    function markDirty() {
+        hasUnsavedChanges = true;
+        document.getElementById('unsaved-badge').classList.remove('hidden');
+    }
+
+    function clearDirty() {
+        hasUnsavedChanges = false;
+        document.getElementById('unsaved-badge').classList.add('hidden');
+    }
+
+    function openCoachMode() {
+        setupHiDPICanvas(editorCanvas, editorCtx);
+        if (!scenarios.length) {
+            scenarios = [getTemplate8v8()];
+        }
+        loadScenarioIntoEditor(scenarios[0]);
+        switchView('coach');
+    }
+
+    function loadScenarioIntoEditor(scenObj) {
+        editingScenario = normalizeScenario(deepClone(scenObj), scenObj.docId);
+        currentPhaseIdx = 0;
+        editMode = 'start';
+        editorAnim.active = false;
+        clearDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+    }
+
+    function renderCoachScenarioStrip() {
+        const listEl = document.getElementById('coach-scenario-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        scenarios.forEach(s => {
+            const isSelected = editingScenario && s.docId === editingScenario.docId;
+            const fmt = getScenarioFormatLabel(s);
+            const surfaceIcon = s.pitchType === 'indoor' ? '🏟️ ' : '';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = isSelected
+                ? 'px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm shrink-0 flex items-center gap-2 cursor-pointer'
+                : 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center gap-2 transition cursor-pointer';
+            btn.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-[10px] font-extrabold ${isSelected ? 'text-blue-200' : 'text-blue-700'}">${fmt}</span> <span>#${s.id} ${surfaceIcon}${escapeHTML(s.title)}</span>`;
+            btn.addEventListener('click', () => loadScenarioIntoEditor(s));
+            listEl.appendChild(btn);
+        });
+    }
+
+    document.getElementById('btn-exit-coach').addEventListener('click', () => {
+        switchView('overview');
+    });
+
+    document.getElementById('btn-save-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        const saved = await persistScenario(editingScenario);
+        editingScenario = deepClone(saved);
+        clearDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+        showToast(
+            isCloudReady
+                ? `"${saved.title}" er gemt i skyen!`
+                : `"${saved.title}" opdateret! Husk '⬇️ Download HTML (GitHub)' for permanent lagring.`
+        );
+    });
+
+    document.getElementById('btn-new-scenario').addEventListener('click', async () => {
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const fresh = normalizeScenario({
+            docId: `scen_${Date.now()}`,
+            id: nextId,
+            pitchType: 'outdoor',
+            title: `Nyt 8v8 Scenarie #${nextId}`,
+            phases: [createBlankPhase(0, 8, 8), createBlankPhase(1, 8, 8), createBlankPhase(2, 8, 8)]
+        });
+        await persistScenario(fresh);
+        loadScenarioIntoEditor(fresh);
+        showToast('Nyt 8v8 scenarie oprettet');
+    });
+
+    document.getElementById('btn-duplicate-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const copy = normalizeScenario({
+            ...deepClone(editingScenario),
+            docId: `scen_${Date.now()}`,
+            id: nextId,
+            title: `${editingScenario.title} (Kopi)`
+        });
+        await persistScenario(copy);
+        loadScenarioIntoEditor(copy);
+        showToast('Scenarie duplikeret', '📋');
+    });
+
+    document.getElementById('btn-delete-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        if (scenarios.length <= 1) {
+            showToast('Du skal beholde mindst ét scenarie i applikationen', '⚠️');
+            return;
+        }
+        const deletedTitle = editingScenario.title;
+        await removeScenarioFromStore(editingScenario.docId);
+        loadScenarioIntoEditor(scenarios[0]);
+        showToast(`"${deletedTitle}" blev slettet`, '🗑️');
+    });
+
+    // =========================================================================
+    // EDITOR CANVAS RENDERING & DRAG-AND-DROP (1v1 to 8v8)
     // =========================================================================
     function snapCoord(val, maxVal) {
         let v = clamp(Math.round(val), 10, maxVal - 10);
@@ -3432,7 +3415,10 @@
 
     function getTeamCounts() {
         const start = editingScenario.phases[0].start;
-        return { attack: start.attack.length, defense: start.defense.length };
+        return {
+            attack: start.attack.length,
+            defense: start.defense.length
+        };
     }
 
     function setTeamCounts(newAtk, newDef) {
@@ -3467,7 +3453,7 @@
             if (ph.actor > atkTarget) ph.actor = atkTarget;
         });
 
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
     }
 
@@ -3479,6 +3465,7 @@
             drawField(editorCtx, snapToGrid && !editorAnim.active, isIndoor);
 
             let drawSnap;
+
             if (editorAnim.active) {
                 if (!editorAnim.startTime) editorAnim.startTime = timestamp;
                 const dur = phase.type === 'autoplay' ? (phase.autoDuration || 1500) : ANIM_DURATION;
@@ -3524,16 +3511,27 @@
 
             renderSnapshot(editorCtx, drawSnap, phase.actor, !editorAnim.active, { alpha: 1 });
         }
+
         requestAnimationFrame(renderEditor);
     }
 
-    // Drag & Drop on Editor Canvas
+    function getCanvasCoords(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+        };
+    }
+
     function hitTestEditor(pt) {
         const phase = getCurrentPhase();
         const snap = getActiveSnapshot();
 
-        if (dist(pt, snap.ball) <= 13) return { kind: 'ball', index: 0, label: 'Bold' };
-
+        if (dist(pt, snap.ball) <= 13) {
+            return { kind: 'ball', index: 0, label: 'Bold' };
+        }
         for (let i = snap.attack.length - 1; i >= 0; i--) {
             if (dist(pt, snap.attack[i]) <= 16) {
                 return { kind: 'attack', index: i, label: `Spiller ${snap.attack[i].id}` };
@@ -3585,6 +3583,7 @@
     function onEditorPointerMove(e) {
         if (currentView !== 'coach' || editorAnim.active) return;
         const pt = getCanvasCoords(editorCanvas, e);
+
         if (dragTarget) {
             if (e.cancelable) e.preventDefault();
             const sx = snapCoord(pt.x, LOGICAL_W);
@@ -3593,7 +3592,7 @@
             if (obj) {
                 obj.x = sx;
                 obj.y = sy;
-                markUnsaved(true);
+                markDirty();
                 updateCoordDisplay(dragTarget, sx, sy);
             }
         } else {
@@ -3628,11 +3627,12 @@
         const choices = getChoicesArray(phase);
         const counts = getTeamCounts();
         const isIndoor = editingScenario.pitchType === 'indoor';
+        const isAuto = phase.type === 'autoplay';
 
         document.getElementById('input-scen-id').value = editingScenario.id;
         document.getElementById('input-scen-title').value = editingScenario.title;
 
-        // Surface toggle buttons
+        // Outdoor / Indoor Pitch toggle styling
         const btnOutdoor = document.getElementById('btn-pitch-outdoor');
         const btnIndoor = document.getElementById('btn-pitch-indoor');
         btnOutdoor.className = !isIndoor
@@ -3661,17 +3661,15 @@
                 : 'preset-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer';
         });
 
-        // Phase tabs
         const tabsEl = document.getElementById('phase-tabs-container');
         tabsEl.innerHTML = '';
-        editingScenario.phases.forEach((ph, idx) => {
+        editingScenario.phases.forEach((phItem, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = idx === currentPhaseIdx
                 ? 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm cursor-pointer'
                 : 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer';
-            const autoTag = ph.type === 'autoplay' ? ' ⏩' : '';
-            btn.textContent = `Trin ${idx + 1}${autoTag}`;
+            btn.textContent = phItem.type === 'autoplay' ? `Trin ${idx + 1} ⏩` : `Trin ${idx + 1}`;
             btn.addEventListener('click', () => {
                 currentPhaseIdx = idx;
                 editMode = 'start';
@@ -3697,18 +3695,18 @@
             ? 'py-2 px-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm cursor-pointer'
             : 'py-2 px-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer';
 
-        // Dynamic Actor Selector (0 = None, 1..8)
         const actorWrap = document.getElementById('actor-buttons-container');
         actorWrap.innerHTML = '';
+        // Option 0: No active player aura
         const noneBtn = document.createElement('button');
         noneBtn.type = 'button';
         noneBtn.className = phase.actor === 0
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-700 text-white shadow-sm transition cursor-pointer'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-white/80 transition cursor-pointer';
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-white shadow-sm transition cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition cursor-pointer';
         noneBtn.textContent = 'Ingen';
         noneBtn.addEventListener('click', () => {
             getCurrentPhase().actor = 0;
-            markUnsaved(true);
+            markDirty();
             syncCoachUI();
         });
         actorWrap.appendChild(noneBtn);
@@ -3717,33 +3715,31 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = phase.actor === i
-                ? 'min-w-[34px] py-1.5 px-2 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm transition cursor-pointer'
-                : 'min-w-[34px] py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/80 transition cursor-pointer';
+                ? 'min-w-[34px] flex-1 py-1.5 px-2 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm transition cursor-pointer'
+                : 'min-w-[34px] flex-1 py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition cursor-pointer';
             btn.textContent = `${i}`;
             btn.addEventListener('click', () => {
                 getCurrentPhase().actor = i;
-                markUnsaved(true);
+                markDirty();
                 syncCoachUI();
             });
             actorWrap.appendChild(btn);
         }
 
-        // Dynamic Ball-to-Player buttons
         const ballWrap = document.getElementById('ball-to-player-container');
         ballWrap.innerHTML = '';
         for (let i = 1; i <= counts.attack; i++) {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer';
-            btn.textContent = `⚽→${i}`;
-            btn.title = `Flyt bolden til Spiller ${i}`;
+            btn.textContent = `⚽ → ${i}`;
             btn.addEventListener('click', () => {
                 const snap = getActiveSnapshot();
                 const target = snap.attack[i - 1];
                 if (target) {
                     snap.ball.x = target.x;
                     snap.ball.y = target.y;
-                    markUnsaved(true);
+                    markDirty();
                     showToast(`Bold flyttet til Spiller ${i}`, '⚽');
                 }
             });
@@ -3752,62 +3748,57 @@
 
         document.getElementById('input-instruction').value = phase.instruction;
 
-        // Configure Edit Tabs & Bottom Cards based on phase.type
-        const isAuto = phase.type === 'autoplay';
+        // Segmented Edit Tabs (2 tabs for autoplay, 3 tabs for action/zone)
         const editTabsGrid = document.getElementById('edit-tabs-grid');
         const tabStart = document.getElementById('tab-edit-start');
         const tabEnd0 = document.getElementById('tab-edit-end0');
         const tabEnd1 = document.getElementById('tab-edit-end1');
-        const badge = document.getElementById('canvas-mode-badge');
+
+        if (isAuto && editMode === 'end1') editMode = 'end0';
 
         const activeTabCls = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center';
         const inactiveTabCls = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer text-center';
 
         if (isAuto) {
-            if (editMode === 'end1') editMode = 'end0';
             editTabsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-4';
-            document.getElementById('edit-tabs-hint').textContent = 'Træk spillere og bold fra Start til Slut';
+            document.getElementById('edit-tabs-hint').textContent = 'Auto-trin: Redigér start og slut for sekvensen';
             tabEnd0.textContent = '2. Slut-positioner (Auto)';
             tabEnd1.classList.add('hidden');
-            tabStart.className = editMode === 'start' ? activeTabCls : inactiveTabCls;
-            tabEnd0.className = editMode === 'end0' ? activeTabCls : inactiveTabCls;
-
-            if (editMode === 'start') {
-                badge.textContent = '1. Start-positioner';
-                badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
-            } else {
-                badge.textContent = '2. Slut-positioner (Auto)';
-                badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800';
-            }
         } else {
             editTabsGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-4';
             document.getElementById('edit-tabs-hint').textContent = 'Skift mellem start og de to udfald';
-            tabEnd1.classList.remove('hidden');
-
             const label0 = phase.type === 'action' ? `Valg 1 (${choices[0].label || '1'})` : `Zone ${choices[0].id || 'A'}`;
             const label1 = phase.type === 'action' ? `Valg 2 (${choices[1].label || '2'})` : `Zone ${choices[1].id || 'B'}`;
             tabEnd0.textContent = `2. Slut: ${label0}`;
             tabEnd1.textContent = `3. Slut: ${label1}`;
-            tabStart.className = editMode === 'start' ? activeTabCls : inactiveTabCls;
-            tabEnd0.className = editMode === 'end0' ? activeTabCls : inactiveTabCls;
+            tabEnd1.classList.remove('hidden');
             tabEnd1.className = editMode === 'end1' ? activeTabCls : inactiveTabCls;
+        }
+        tabStart.className = editMode === 'start' ? activeTabCls : inactiveTabCls;
+        tabEnd0.className  = editMode === 'end0'  ? activeTabCls : inactiveTabCls;
 
-            if (editMode === 'start') {
-                badge.textContent = '1. Start-positioner';
-                badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
-            } else if (editMode === 'end0') {
-                badge.textContent = `Slut: ${label0}`;
-                badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-            } else {
-                badge.textContent = `Slut: ${label1}`;
-                badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-            }
+        const badge = document.getElementById('canvas-mode-badge');
+        if (editMode === 'start') {
+            badge.textContent = '1. Start-positioner';
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+        } else if (isAuto) {
+            badge.textContent = '2. Slut-positioner (Auto)';
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800';
+        } else if (editMode === 'end0') {
+            const label0 = phase.type === 'action' ? `Valg 1 (${choices[0].label || '1'})` : `Zone ${choices[0].id || 'A'}`;
+            badge.textContent = `Slut: ${label0}`;
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        } else {
+            const label1 = phase.type === 'action' ? `Valg 2 (${choices[1].label || '2'})` : `Zone ${choices[1].id || 'B'}`;
+            badge.textContent = `Slut: ${label1}`;
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
         }
 
         document.getElementById('btn-copy-prev').disabled = currentPhaseIdx === 0;
         document.getElementById('btn-copy-start-to-end').disabled = editMode === 'start';
         document.getElementById('btn-preview-anim').disabled = editMode === 'start';
 
+        // Toggle between 2-Choice Cards and Auto-Play Card
         document.getElementById('choice-cards-grid').classList.toggle('hidden', isAuto);
         document.getElementById('autoplay-config-card').classList.toggle('hidden', !isAuto);
 
@@ -3840,14 +3831,16 @@
         }
     }
 
-    // Bind Coach Inputs
+    // Bind Coach Controls
     document.getElementById('input-scen-id').addEventListener('input', (e) => {
         editingScenario.id = parseInt(e.target.value, 10) || 1;
-        markUnsaved(true);
+        markDirty();
+        renderCoachScenarioStrip();
     });
     document.getElementById('input-scen-title').addEventListener('input', (e) => {
         editingScenario.title = e.target.value;
-        markUnsaved(true);
+        markDirty();
+        renderCoachScenarioStrip();
     });
     document.getElementById('chk-snap').addEventListener('change', (e) => {
         snapToGrid = e.target.checked;
@@ -3855,19 +3848,29 @@
 
     document.getElementById('btn-pitch-outdoor').addEventListener('click', () => {
         editingScenario.pitchType = 'outdoor';
-        markUnsaved(true);
+        markDirty();
+        renderCoachScenarioStrip();
         syncCoachUI();
     });
     document.getElementById('btn-pitch-indoor').addEventListener('click', () => {
         editingScenario.pitchType = 'indoor';
-        markUnsaved(true);
+        markDirty();
+        renderCoachScenarioStrip();
         syncCoachUI();
     });
 
-    document.getElementById('btn-atk-minus').addEventListener('click', () => { const c = getTeamCounts(); setTeamCounts(c.attack - 1, c.defense); });
-    document.getElementById('btn-atk-plus').addEventListener('click', () => { const c = getTeamCounts(); setTeamCounts(c.attack + 1, c.defense); });
-    document.getElementById('btn-def-minus').addEventListener('click', () => { const c = getTeamCounts(); setTeamCounts(c.attack, c.defense - 1); });
-    document.getElementById('btn-def-plus').addEventListener('click', () => { const c = getTeamCounts(); setTeamCounts(c.attack, c.defense + 1); });
+    document.getElementById('btn-atk-minus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack - 1, c.defense);
+    });
+    document.getElementById('btn-atk-plus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack + 1, c.defense);
+    });
+    document.getElementById('btn-def-minus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack, c.defense - 1);
+    });
+    document.getElementById('btn-def-plus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack, c.defense + 1);
+    });
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3877,19 +3880,18 @@
         });
     });
 
-    function getPreviousPhaseEndSnapshot(prevPhase) {
-        if (!prevPhase) return null;
-        if (prevPhase.type === 'autoplay') return prevPhase.autoEnd;
-        const prevChoices = getChoicesArray(prevPhase);
-        const correctPrev = prevChoices.find(c => c.correct) || prevChoices[0];
-        return correctPrev ? correctPrev.end : null;
+    function getPhaseResolvedEnd(ph) {
+        if (ph.type === 'autoplay') return ph.autoEnd;
+        const choices = getChoicesArray(ph);
+        const correct = choices.find(c => c.correct) || choices[0];
+        return correct ? correct.end : ph.start;
     }
 
     document.getElementById('btn-add-phase').addEventListener('click', () => {
         const counts = getTeamCounts();
         const newPhase = createBlankPhase(editingScenario.phases.length, counts.attack, counts.defense);
         const prev = editingScenario.phases[editingScenario.phases.length - 1];
-        const prevEnd = getPreviousPhaseEndSnapshot(prev);
+        const prevEnd = getPhaseResolvedEnd(prev);
         if (prevEnd) {
             newPhase.start = deepClone(prevEnd);
             newPhase.autoEnd = deepClone(prevEnd);
@@ -3901,7 +3903,7 @@
         editingScenario.phases.push(newPhase);
         currentPhaseIdx = editingScenario.phases.length - 1;
         editMode = 'start';
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
         showToast(`Trin ${currentPhaseIdx + 1} tilføjet`);
     });
@@ -3911,19 +3913,19 @@
         editingScenario.phases.splice(currentPhaseIdx, 1);
         currentPhaseIdx = Math.max(0, currentPhaseIdx - 1);
         editMode = 'start';
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
         showToast('Trin slettet', '🗑️');
     });
 
     document.getElementById('btn-type-action').addEventListener('click', () => {
         getCurrentPhase().type = 'action';
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
     });
     document.getElementById('btn-type-zone').addEventListener('click', () => {
         getCurrentPhase().type = 'zone';
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
     });
     document.getElementById('btn-type-autoplay').addEventListener('click', () => {
@@ -3931,16 +3933,16 @@
         ph.type = 'autoplay';
         if (!ph.autoEnd) ph.autoEnd = deepClone(ph.options[0].end);
         if (editMode === 'end1') editMode = 'end0';
-        markUnsaved(true);
+        markDirty();
         syncCoachUI();
     });
     document.getElementById('select-auto-duration').addEventListener('change', (e) => {
         getCurrentPhase().autoDuration = parseInt(e.target.value, 10) || 1500;
-        markUnsaved(true);
+        markDirty();
     });
     document.getElementById('input-instruction').addEventListener('input', (e) => {
         getCurrentPhase().instruction = e.target.value;
-        markUnsaved(true);
+        markDirty();
     });
 
     document.getElementById('tab-edit-start').addEventListener('click', () => { editMode = 'start'; syncCoachUI(); });
@@ -3957,11 +3959,11 @@
     document.getElementById('btn-copy-prev').addEventListener('click', () => {
         if (currentPhaseIdx === 0) return;
         const prev = editingScenario.phases[currentPhaseIdx - 1];
-        const prevEnd = getPreviousPhaseEndSnapshot(prev);
+        const prevEnd = getPhaseResolvedEnd(prev);
         if (prevEnd) {
             getCurrentPhase().start = deepClone(prevEnd);
             editMode = 'start';
-            markUnsaved(true);
+            markDirty();
             syncCoachUI();
             showToast('Start-positioner hentet fra forrige trins slut');
         }
@@ -3976,7 +3978,7 @@
             const idx = editMode === 'end0' ? 0 : 1;
             getChoicesArray(phase)[idx].end = deepClone(phase.start);
         }
-        markUnsaved(true);
+        markDirty();
         showToast('Start-positioner kopieret til slut');
     });
 
@@ -3985,14 +3987,14 @@
             const choices = getChoicesArray(getCurrentPhase());
             choices[0].correct = idx === 0;
             choices[1].correct = idx === 1;
-            markUnsaved(true);
+            markDirty();
             syncCoachUI();
         });
 
         document.getElementById(`input-choice-label-${idx}`).addEventListener('input', (e) => {
             const choices = getChoicesArray(getCurrentPhase());
             choices[idx].label = e.target.value;
-            markUnsaved(true);
+            markDirty();
             if (getCurrentPhase().type === 'action') {
                 document.getElementById(`tab-edit-end${idx}`).textContent = `${idx + 2}. Slut: Valg ${idx + 1} (${e.target.value || (idx + 1)})`;
             }
@@ -4002,7 +4004,7 @@
             const phase = getCurrentPhase();
             if (phase.type === 'zone') {
                 phase.zones[idx].id = e.target.value.toUpperCase();
-                markUnsaved(true);
+                markDirty();
                 document.getElementById(`badge-choice-${idx}`).textContent = `Zone ${phase.zones[idx].id || '?'}`;
                 document.getElementById(`tab-edit-end${idx}`).textContent = `${idx + 2}. Slut: Zone ${phase.zones[idx].id || '?'}`;
             }
@@ -4013,14 +4015,14 @@
             if (phase.type === 'zone') {
                 const r = parseInt(e.target.value, 10);
                 phase.zones[idx].r = r;
-                markUnsaved(true);
+                markDirty();
                 document.getElementById(`val-radius-${idx}`).textContent = `${r}px`;
             }
         });
 
         document.getElementById(`input-choice-feedback-${idx}`).addEventListener('input', (e) => {
             getChoicesArray(getCurrentPhase())[idx].feedback = e.target.value;
-            markUnsaved(true);
+            markDirty();
         });
 
         document.getElementById(`btn-preview-choice-${idx}`).addEventListener('click', () => {
@@ -4041,7 +4043,6 @@
         if (editMode === 'start') return;
         triggerEditorPreview(editMode === 'end0' ? 0 : 1);
     });
-
     document.getElementById('btn-preview-autoplay').addEventListener('click', () => {
         editMode = 'end0';
         syncCoachUI();
@@ -4049,10 +4050,10 @@
     });
 
     // =========================================================================
-    // IMPORT / TEMPLATES MODAL IN COACH MODE
+    // IMPORT / TEMPLATES MODAL
     // =========================================================================
     const modalImport = document.getElementById('modal-import');
-    const closeImportModal = () => {
+    const closeImport = () => {
         modalImport.classList.add('hidden');
         modalImport.classList.remove('flex');
         document.getElementById('import-error').classList.add('hidden');
@@ -4063,30 +4064,33 @@
         modalImport.classList.remove('hidden');
         modalImport.classList.add('flex');
     });
-    document.getElementById('btn-close-import').addEventListener('click', closeImportModal);
-    document.getElementById('btn-close-import-2').addEventListener('click', closeImportModal);
+    document.getElementById('btn-close-import').addEventListener('click', closeImport);
+    document.getElementById('btn-close-import-2').addEventListener('click', closeImport);
 
-    async function addTemplateAsNewScenario(tplObj) {
-        const maxId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0);
-        const clean = normalizeScenario({
-            ...tplObj,
-            docId: `scen_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-            id: maxId + 1
+    async function createFromTemplate(tplFactory, toastLabel) {
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const fresh = normalizeScenario({
+            ...tplFactory(),
+            docId: `scen_${Date.now()}`,
+            id: nextId
         });
-        await persistScenario(clean);
-        loadScenarioIntoEditor(clean);
-        closeImportModal();
-        showToast(`"${clean.title}" oprettet og gemt!`);
+        await persistScenario(fresh);
+        loadScenarioIntoEditor(fresh);
+        closeImport();
+        showToast(toastLabel);
     }
 
-    document.getElementById('btn-tpl-8v8').addEventListener('click', () => addTemplateAsNewScenario(getTemplate8v8()));
-    document.getElementById('btn-tpl-indoor').addEventListener('click', () => addTemplateAsNewScenario(getTemplateIndoor5v5()));
-    document.getElementById('btn-tpl-5v5').addEventListener('click', () => addTemplateAsNewScenario(getTemplate5v5()));
-    document.getElementById('btn-tpl-blank8').addEventListener('click', () => addTemplateAsNewScenario({
-        title: 'Nyt 8v8 Scenarie',
-        pitchType: 'outdoor',
-        phases: [createBlankPhase(0, 8, 8), createBlankPhase(1, 8, 8), createBlankPhase(2, 8, 8)]
-    }));
+    document.getElementById('btn-tpl-8v8').addEventListener('click', () => createFromTemplate(getTemplate8v8, 'Ny 8v8-skabelon oprettet'));
+    document.getElementById('btn-tpl-indoor').addEventListener('click', () => createFromTemplate(getTemplateIndoor5v5, 'Ny Indendørs 5v5-skabelon oprettet'));
+    document.getElementById('btn-tpl-5v5').addEventListener('click', () => createFromTemplate(getTemplate5v5, 'Ny 5v5-skabelon oprettet'));
+    document.getElementById('btn-tpl-blank8').addEventListener('click', () => {
+        createFromTemplate(() => ({
+            id: 1,
+            pitchType: 'outdoor',
+            title: 'Nyt 8v8 Scenarie',
+            phases: [createBlankPhase(0, 8, 8), createBlankPhase(1, 8, 8), createBlankPhase(2, 8, 8)]
+        }), 'Nyt tomt 8v8 scenarie oprettet');
+    });
 
     document.getElementById('btn-do-import').addEventListener('click', async () => {
         const rawText = document.getElementById('import-code-area').value.trim();
@@ -4102,7 +4106,16 @@
             if (!parsed || !Array.isArray(parsed.phases) || parsed.phases.length === 0) {
                 throw new Error('Objektet skal indeholde et "phases"-array.');
             }
-            await addTemplateAsNewScenario(parsed);
+            const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+            const imported = normalizeScenario({
+                ...parsed,
+                docId: `scen_${Date.now()}`,
+                id: Number(parsed.id) || nextId
+            });
+            await persistScenario(imported);
+            loadScenarioIntoEditor(imported);
+            closeImport();
+            showToast(`"${imported.title}" importeret!`);
         } catch (err) {
             errEl.textContent = 'Kunne ikke læse koden: ' + err.message;
             errEl.classList.remove('hidden');
@@ -4110,18 +4123,18 @@
     });
 
     // =========================================================================
-    // COACH TEST SIMULATION MODAL
+    // COACH TEST PREVIEW MODAL ("Test scenarie")
     // =========================================================================
     const modalTest = document.getElementById('modal-test');
 
-    function openCoachTestModal() {
+    function openTestMode() {
         setupHiDPICanvas(simCanvas, simCtx);
         simState.scen = normalizeScenario(deepClone(editingScenario), editingScenario.docId);
         simState.phaseIdx = 0;
         simState.open = true;
-        const fmt = getScenarioFormatLabel(simState.scen);
-        const surfaceText = simState.scen.pitchType === 'indoor' ? ' • Indendørs' : '';
-        document.getElementById('sim-scen-sub').textContent = `Coach Forhåndsvisning • ${fmt}${surfaceText}`;
+        const counts = getTeamCounts();
+        const surfLabel = simState.scen.pitchType === 'indoor' ? 'Indendørs' : 'Udendørs';
+        document.getElementById('sim-scen-sub').textContent = `Coach Forhåndsvisning • ${counts.attack}v${counts.defense} • ${surfLabel}`;
         document.getElementById('sim-scen-title').textContent = simState.scen.title || 'Test Scenarie';
         modalTest.classList.remove('hidden');
         modalTest.classList.add('flex');
@@ -4129,7 +4142,7 @@
         if (!simState.rafId) simState.rafId = requestAnimationFrame(renderSim);
     }
 
-    function closeCoachTestModal() {
+    function closeTestMode() {
         simState.open = false;
         modalTest.classList.add('hidden');
         modalTest.classList.remove('flex');
@@ -4146,15 +4159,21 @@
         simState.autoHoldStart = 0;
         simState.particles = [];
 
-        document.getElementById('sim-banner-text').textContent = ph.instruction;
-        document.getElementById('sim-banner').classList.toggle('active', !!ph.instruction);
+        document.getElementById('sim-banner-text').textContent = ph.instruction || 'Følg spillet på banen';
+        document.getElementById('sim-banner').classList.remove('opacity-60');
         document.getElementById('sim-result-screen').classList.remove('active');
 
         const panel = document.getElementById('sim-decision-panel');
+        const zoneHint = document.getElementById('sim-zone-hint');
         const autoBadge = document.getElementById('sim-auto-badge');
+        const animBadge = document.getElementById('sim-anim-badge');
+
+        panel.classList.add('hidden');
+        zoneHint.classList.add('hidden');
+        autoBadge.classList.add('hidden');
+        animBadge.classList.add('hidden');
 
         if (ph.type === 'autoplay') {
-            panel.classList.remove('active');
             autoBadge.classList.remove('hidden');
             simState.isCorrect = true;
             simState.feedback = ph.instruction || 'Spillet folder sig ud!';
@@ -4162,17 +4181,15 @@
             simState.animDuration = ph.autoDuration || 1500;
             simState.status = 'ANIMATING';
         } else if (ph.type === 'action') {
-            autoBadge.classList.add('hidden');
             simState.status = 'WAITING';
             simState.animDuration = ANIM_DURATION;
             document.getElementById('sim-btn-opt-0').textContent = ph.options[0].label;
             document.getElementById('sim-btn-opt-1').textContent = ph.options[1].label;
-            panel.classList.add('active');
+            panel.classList.remove('hidden');
         } else {
-            autoBadge.classList.add('hidden');
             simState.status = 'WAITING';
             simState.animDuration = ANIM_DURATION;
-            panel.classList.remove('active');
+            zoneHint.classList.remove('hidden');
         }
 
         const dotsWrap = document.getElementById('sim-dots');
@@ -4183,43 +4200,10 @@
             dotsWrap.appendChild(d);
         });
 
-        const simPrevBtn = document.getElementById('sim-btn-prev-step');
-        if (simPrevBtn) {
-            simPrevBtn.disabled = simState.phaseIdx === 0;
-            simPrevBtn.innerHTML = simState.phaseIdx > 0
-                ? `<span>⏮️</span> Trin ${simState.phaseIdx}`
-                : `<span>⏮️</span> Forrige`;
-        }
-
-        const simPillsWrap = document.getElementById('sim-step-pills');
-        if (simPillsWrap) {
-            simPillsWrap.innerHTML = '';
-            simState.scen.phases.forEach((stepPh, idx) => {
-                const pill = document.createElement('button');
-                pill.type = 'button';
-                const isCurrent = idx === simState.phaseIdx;
-                const isVisited = idx < simState.phaseIdx;
-                const autoTag = stepPh.type === 'autoplay' ? ' ⏩' : '';
-                pill.textContent = `${idx + 1}${autoTag}`;
-                pill.disabled = !isCurrent && !isVisited;
-
-                if (isCurrent) {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold shadow-sm cursor-pointer';
-                } else if (isVisited) {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-bold transition cursor-pointer';
-                } else {
-                    pill.className = 'px-2.5 py-1 rounded-lg bg-slate-200/70 text-slate-400 text-xs font-semibold cursor-not-allowed';
-                }
-
-                pill.addEventListener('click', () => {
-                    if (idx <= simState.phaseIdx) {
-                        simState.phaseIdx = idx;
-                        initSimPhase();
-                    }
-                });
-                simPillsWrap.appendChild(pill);
-            });
-        }
+        renderStepNavigationUI('sim', simState.scen, simState.phaseIdx, (targetIdx) => {
+            simState.phaseIdx = targetIdx;
+            initSimPhase();
+        });
     }
 
     function handleSimChoice(choice) {
@@ -4231,8 +4215,11 @@
         simState.status = 'ANIMATING';
         simState.animStart = 0;
 
-        document.getElementById('sim-decision-panel').classList.remove('active');
-        document.getElementById('sim-banner').classList.remove('active');
+        document.getElementById('sim-decision-panel').classList.add('hidden');
+        document.getElementById('sim-zone-hint').classList.add('hidden');
+        document.getElementById('sim-auto-badge').classList.add('hidden');
+        document.getElementById('sim-anim-badge').classList.remove('hidden');
+        document.getElementById('sim-banner').classList.add('opacity-60');
 
         const isLast = simState.phaseIdx === simState.scen.phases.length - 1;
         if (simState.isCorrect && isLast) {
@@ -4246,11 +4233,10 @@
         const title = document.getElementById('sim-result-title');
         const text = document.getElementById('sim-result-text');
         const btn = document.getElementById('sim-btn-next');
-        const simPrevOverlayBtn = document.getElementById('sim-btn-prev-overlay');
+        const prevOverlayBtn = document.getElementById('sim-btn-prev-overlay');
 
-        if (simPrevOverlayBtn) {
-            simPrevOverlayBtn.classList.toggle('hidden', simState.phaseIdx === 0);
-        }
+        document.getElementById('sim-anim-badge').classList.add('hidden');
+        document.getElementById('sim-auto-badge').classList.add('hidden');
 
         text.textContent = simState.feedback;
         if (simState.isCorrect) {
@@ -4266,6 +4252,11 @@
             btn.textContent = 'Prøv dette trin igen';
             btn.className = 'sim-btn sim-btn-action';
         }
+
+        if (prevOverlayBtn) {
+            prevOverlayBtn.classList.toggle('hidden', simState.phaseIdx <= 0);
+        }
+
         document.getElementById('sim-result-screen').classList.add('active');
     }
 
@@ -4276,15 +4267,15 @@
 
         if (simState.status === 'ANIMATING') {
             if (!simState.animStart) simState.animStart = timestamp;
-            const t = Math.min((timestamp - simState.animStart) / simState.animDuration, 1);
+            const dur = simState.animDuration || ANIM_DURATION;
+            const t = Math.min((timestamp - simState.animStart) / dur, 1);
             simState.snapshot = interpolateSnapshots(ph.start, simState.targetSnapshot, easeOut(t));
 
             if (t >= 1) {
+                document.getElementById('sim-anim-badge').classList.add('hidden');
                 if (ph.type === 'autoplay') {
                     simState.status = 'AUTO_HOLD';
                     simState.autoHoldStart = timestamp;
-                    const isLast = simState.phaseIdx === simState.scen.phases.length - 1;
-                    if (isLast) spawnConfetti(simState);
                 } else {
                     simState.status = 'RESULT';
                     showSimResult();
@@ -4293,7 +4284,6 @@
         } else if (simState.status === 'AUTO_HOLD') {
             if (timestamp - simState.autoHoldStart >= 650) {
                 document.getElementById('sim-auto-badge').classList.add('hidden');
-                document.getElementById('sim-banner').classList.remove('active');
                 const isLast = simState.phaseIdx === simState.scen.phases.length - 1;
                 if (isLast) {
                     simState.status = 'RESULT';
@@ -4314,7 +4304,7 @@
 
         renderSnapshot(simCtx, simState.snapshot, ph.actor, simState.status === 'WAITING');
 
-        if ((simState.status === 'RESULT' || simState.status === 'AUTO_HOLD') && simState.isCorrect && simState.phaseIdx === simState.scen.phases.length - 1) {
+        if (simState.status === 'RESULT' && simState.isCorrect && simState.phaseIdx === simState.scen.phases.length - 1) {
             simState.particles.forEach(pt => {
                 simCtx.fillStyle = pt.color;
                 simCtx.fillRect(pt.x, pt.y, pt.size, pt.size);
@@ -4327,22 +4317,23 @@
         simState.rafId = requestAnimationFrame(renderSim);
     }
 
-    document.getElementById('btn-coach-test').addEventListener('click', openCoachTestModal);
-    document.getElementById('btn-close-test').addEventListener('click', closeCoachTestModal);
+    document.getElementById('btn-coach-test').addEventListener('click', openTestMode);
+    document.getElementById('btn-close-test').addEventListener('click', closeTestMode);
 
-    function goSimPreviousStep() {
-        if (simState.scen && simState.phaseIdx > 0) {
+    document.getElementById('sim-btn-prev-step').addEventListener('click', () => {
+        if (simState.phaseIdx > 0) {
             simState.phaseIdx--;
             initSimPhase();
         }
-    }
-
-    document.getElementById('sim-btn-prev-step').addEventListener('click', goSimPreviousStep);
-    document.getElementById('sim-btn-prev-overlay').addEventListener('click', goSimPreviousStep);
-    document.getElementById('sim-btn-replay-step').addEventListener('click', () => {
-        if (simState.scen) {
+    });
+    document.getElementById('sim-btn-prev-overlay').addEventListener('click', () => {
+        if (simState.phaseIdx > 0) {
+            simState.phaseIdx--;
             initSimPhase();
         }
+    });
+    document.getElementById('sim-btn-replay-step').addEventListener('click', () => {
+        initSimPhase();
     });
 
     document.getElementById('sim-btn-opt-0').addEventListener('click', () => {
@@ -4360,7 +4351,7 @@
         if (ph.type !== 'zone') return;
         const pt = getCanvasCoords(simCanvas, e);
         for (const z of ph.zones) {
-            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 15) {
+            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 16) {
                 handleSimChoice(z);
                 break;
             }
@@ -4383,7 +4374,8 @@
     // BOOTSTRAP APPLICATION
     // =========================================================================
     renderOverviewGrid();
-    initCloudConnection();
+    requestAnimationFrame(renderEditor);
+    initCloudConnection(null);
 </script>
 </body>
 </html>
