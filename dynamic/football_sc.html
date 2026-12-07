@@ -186,7 +186,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Sync status badge -->
                 <span id="cloud-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span id="cloud-sync-text">Forbinder...</span>
                 </span>
 
@@ -369,6 +369,12 @@
                 <button id="btn-open-pin-settings" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Skift Coach PIN-kode">
                     <span>🔑</span> PIN
                 </button>
+                <button id="btn-download-html" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition flex items-center gap-1 cursor-pointer" title="Download en komplet index.html med alle dine scenarier indbygget – klar til GitHub Pages">
+                    <span>⬇️</span> Download HTML (GitHub)
+                </button>
+                <button id="btn-open-cloud-setup" type="button" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Opsæt live cloud-database til GitHub Pages">
+                    <span>☁️</span> GitHub / Sky
+                </button>
                 <button id="btn-open-import" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
                     <span>📥</span> Import/Eksport
                 </button>
@@ -432,7 +438,7 @@
 
                 <!-- Helpful Tip Card -->
                 <div class="w-full max-w-[400px] bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 leading-relaxed">
-                    <strong>Husk at gemme:</strong> Når du har oprettet eller rettet et scenarie, skal du trykke på <strong>💾 Gem ændringer</strong> øverst, så scenariet er klar til næste gang appen åbnes.
+                    <strong>Husk at gemme:</strong> Når du har oprettet eller rettet et scenarie, skal du trykke på <strong>💾 Gem ændringer</strong> øverst (eller <strong>⬇️ Download HTML</strong> til GitHub Pages).
                 </div>
             </section>
 
@@ -734,7 +740,7 @@
     <div id="modal-change-pin" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
             <h3 class="text-lg font-black text-slate-900 mb-1">🔑 Skift Coach PIN-kode</h3>
-            <p class="text-xs text-slate-500 mb-4">Den nye kode gemmes automatisk til næste gang applikationen åbnes.</p>
+            <p class="text-xs text-slate-500 mb-4">Den nye kode gemmes til skyen og følger med, når du downloader HTML-filen.</p>
             <label for="input-new-pin" class="block text-xs font-bold uppercase text-slate-500 mb-1">Ny kode (4–8 tal/tegn)</label>
             <input id="input-new-pin" type="text" maxlength="8" placeholder="F.eks. 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
             <div class="grid grid-cols-2 gap-2">
@@ -814,7 +820,7 @@
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <div>
                     <h3 class="text-lg font-extrabold">Importér, Eksportér &amp; Skabeloner</h3>
-                    <p class="text-xs text-slate-400">Hent en skabelon ind i nuværende scenarie eller kopiér/indsæt JS-kode.</p>
+                    <p class="text-xs text-slate-400">Hent en skabelon ind i nuværende scenarie eller kopiér/indsæt JSON/JS-kode.</p>
                 </div>
                 <button id="btn-close-import" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">✕</button>
             </div>
@@ -839,7 +845,7 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="import-code-area" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Nuværende Scenarie Kode (JS / JSON)</label>
+                        <label for="import-code-area" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Nuværende Scenarie Kode (JSON)</label>
                         <button id="btn-copy-code" type="button" class="text-xs font-extrabold text-blue-600 hover:underline cursor-pointer">
                             📋 Kopiér kode
                         </button>
@@ -853,6 +859,73 @@
                 <button id="btn-do-import" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow cursor-pointer">
                     Indlæs tekstfelt i scenarie
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL F: GITHUB PAGES & FIREBASE CLOUD SETUP                        -->
+    <!-- =================================================================== -->
+    <div id="modal-cloud-setup" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-extrabold">☁️ GitHub Pages &amp; Permanent Lagring</h3>
+                    <p class="text-xs text-slate-400">Vælg hvordan dine scenarier skal gemmes, når siden ligger på GitHub Pages.</p>
+                </div>
+                <button id="btn-close-cloud-setup" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto text-sm text-slate-700">
+                <!-- Option 1: Zero-setup HTML download -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <h4 class="font-extrabold text-emerald-950 text-sm">Metode 1 (Nemmest): Gem direkte i HTML-filen</h4>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[11px] font-extrabold">Ingen database påkrævet</span>
+                    </div>
+                    <p class="text-xs text-emerald-900 leading-relaxed mb-3">
+                        Når du opretter eller retter scenarier, kan du downloade en komplet <code class="font-mono font-bold bg-white/80 px-1 rounded">index.html</code>-fil med alle dine scenarier og din Coach PIN indbygget. Upload filen til dit GitHub-repository, så har alle spillere de nyeste scenarier!
+                    </p>
+                    <button id="btn-cloud-modal-download" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                        ⬇️ Download opdateret index.html nu
+                    </button>
+                </div>
+
+                <!-- Option 2: Live Firestore Cloud on GitHub Pages -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-extrabold text-slate-900 text-sm">Metode 2 (Live database): Tilslut dit eget gratis Firebase-projekt</h4>
+                        <span id="cloud-setup-status-pill" class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">Ikke tilsluttet</span>
+                    </div>
+                    <ol class="text-xs text-slate-600 space-y-1 list-decimal list-inside leading-relaxed">
+                        <li>Opret et gratis projekt på <strong>console.firebase.google.com</strong>.</li>
+                        <li>Aktivér <strong>Firestore Database</strong> og slå <strong>Anonymous</strong> login til under <em>Authentication → Sign-in method</em>.</li>
+                        <li>Kopiér dit <code class="font-mono bg-slate-200 px-1 rounded">firebaseConfig</code>-objekt fra Projektindstillinger og indsæt det herunder:</li>
+                    </ol>
+
+                    <textarea id="input-firebase-config" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "dit-projekt.firebaseapp.com",
+  "projectId": "dit-projekt",
+  "storageBucket": "dit-projekt.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full font-mono text-xs bg-slate-900 text-emerald-300 p-3 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    <p id="cloud-config-error" class="text-xs text-red-600 font-bold hidden"></p>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button id="btn-connect-firebase" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                            ☁️ Forbind til Firebase
+                        </button>
+                        <button id="btn-connect-and-download" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                            ☁️⬇️ Forbind &amp; Download index.html med nøgle
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button id="btn-close-cloud-setup-2" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer">Luk</button>
             </div>
         </div>
     </div>
@@ -880,39 +953,59 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'taktiktavle-8v8-app';
 
+    // === EMBEDDED_DATA_START ===
+    const CUSTOM_FIREBASE_CONFIG = null;
+    const INITIAL_COACH_PIN = "1234";
+    const EMBEDDED_SCENARIOS = null;
+    // === EMBEDDED_DATA_END ===
+
     const DEFAULT_ATTACK_SLOTS = [
-        { x: 200, y: 380 }, // 1: Central midfielder
-        { x: 65,  y: 300 }, // 2: Left wing
-        { x: 335, y: 300 }, // 3: Right wing
-        { x: 200, y: 200 }, // 4: Striker
-        { x: 100, y: 450 }, // 5: Left defender
-        { x: 300, y: 450 }, // 6: Right defender
-        { x: 145, y: 265 }, // 7: Inside forward / 10
-        { x: 200, y: 505 }  // 8: Sweeper / GK build-up
+        { x: 200, y: 420 }, // 1: Central playmaker
+        { x: 65,  y: 360 }, // 2: Left wing
+        { x: 335, y: 360 }, // 3: Right wing
+        { x: 200, y: 290 }, // 4: Striker
+        { x: 130, y: 480 }, // 5: Left defender
+        { x: 270, y: 480 }, // 6: Right defender
+        { x: 140, y: 210 }, // 7: Left forward
+        { x: 260, y: 210 }  // 8: Right forward
     ];
 
     const DEFAULT_DEFENSE_SLOTS = [
-        { x: 200, y: 320 }, // F1: Central midfielder
-        { x: 105, y: 215 }, // F2: Left back
-        { x: 295, y: 215 }, // F3: Right back
-        { x: 200, y: 165 }, // F4: Center back
-        { x: 85,  y: 305 }, // F5: Left wide mid
-        { x: 315, y: 305 }, // F6: Right wide mid
-        { x: 200, y: 415 }, // F7: Striker pressing
-        { x: 200, y: 40  }  // F8: Goalkeeper
+        { x: 200, y: 340 }, // F1: Central presser
+        { x: 90,  y: 280 }, // F2: Left midfielder
+        { x: 310, y: 280 }, // F3: Right midfielder
+        { x: 200, y: 240 }, // F4: Holding midfielder
+        { x: 100, y: 160 }, // F5: Left back
+        { x: 200, y: 150 }, // F6: Center back
+        { x: 300, y: 160 }, // F7: Right back
+        { x: 200, y: 45  }  // F8: Goalkeeper
     ];
 
     const ATTACK_COLORS = ['#2563eb', '#3b82f6', '#0284c7', '#1d4ed8', '#0ea5e9', '#4f46e5', '#0369a1', '#1e40af'];
-    const DEFENSE_COLORS = ['#ef4444', '#dc2626', '#e11d48', '#b91c1c', '#f43f5e', '#ea580c', '#991b1b', '#7f1d1d'];
+    const DEFENSE_COLORS = ['#ef4444', '#dc2626', '#f97316', '#e11d48', '#b91c1c', '#ea580c', '#be123c', '#991b1b'];
 
+    // =========================================================================
+    // PURE UTILITY FUNCTIONS
+    // =========================================================================
     function deepClone(obj) {
         return JSON.parse(JSON.stringify(obj));
     }
 
-    function lerp(a, b, t) { return a + (b - a) * t; }
-    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-    function dist(p1, p2) { return Math.hypot(p2.x - p1.x, p2.y - p1.y); }
-    function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+    function lerp(a, b, t) {
+        return a + (b - a) * t;
+    }
+
+    function easeOut(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    function dist(p1, p2) {
+        return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    }
+
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
 
     function findSafePosition(snapshot, preferred, fallbackList) {
         const occupied = [
@@ -926,7 +1019,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         for (const cand of fallbackList) {
             if (isClear(cand)) return { x: cand.x, y: cand.y };
         }
-        for (let r = 35; r <= 200; r += 25) {
+        for (let r = 35; r <= 190; r += 25) {
             for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
                 const cand = {
                     x: clamp(Math.round((preferred.x + Math.cos(angle) * r) / 10) * 10, 25, LOGICAL_W - 25),
@@ -941,22 +1034,22 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     function createDefaultSnapshot(attackCount, defenseCount) {
         const attack = [];
         for (let i = 0; i < attackCount; i++) {
-            attack.push({ id: i + 1, x: DEFAULT_ATTACK_SLOTS[i].x, y: DEFAULT_ATTACK_SLOTS[i].y });
+            const slot = DEFAULT_ATTACK_SLOTS[i] || { x: 200, y: 350 };
+            attack.push({ id: i + 1, x: slot.x, y: slot.y });
         }
         const defense = [];
         for (let i = 0; i < defenseCount; i++) {
-            defense.push({ id: i + 1, x: DEFAULT_DEFENSE_SLOTS[i].x, y: DEFAULT_DEFENSE_SLOTS[i].y });
+            const slot = DEFAULT_DEFENSE_SLOTS[i] || { x: 200, y: 200 };
+            defense.push({ id: i + 1, x: slot.x, y: slot.y });
         }
-        const ball = attack.length > 0 ? { x: attack[0].x, y: attack[0].y } : { x: 200, y: 380 };
+        const ball = attack.length > 0 ? { x: attack[0].x, y: attack[0].y } : { x: 200, y: 400 };
         return { attack, defense, ball };
     }
 
     function createBlankPhase(index, attackCount = 8, defenseCount = 8) {
         const start = createDefaultSnapshot(attackCount, defenseCount);
         const endOpt1 = deepClone(start);
-        if (endOpt1.attack[2]) {
-            endOpt1.ball = { x: endOpt1.attack[2].x, y: endOpt1.attack[2].y };
-        } else if (endOpt1.attack[1]) {
+        if (endOpt1.attack[1]) {
             endOpt1.ball = { x: endOpt1.attack[1].x, y: endOpt1.attack[1].y };
         } else {
             endOpt1.ball = { x: endOpt1.ball.x, y: Math.max(40, endOpt1.ball.y - 60) };
@@ -966,8 +1059,10 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         if (endOpt2.attack[0] && endOpt2.defense[0]) {
             const midX = Math.round(((endOpt2.attack[0].x + endOpt2.defense[0].x) / 2) / 10) * 10;
             const midY = Math.round(((endOpt2.attack[0].y + endOpt2.defense[0].y) / 2) / 10) * 10;
-            endOpt2.attack[0].x = midX; endOpt2.attack[0].y = midY;
-            endOpt2.defense[0].x = midX; endOpt2.defense[0].y = midY;
+            endOpt2.attack[0].x = midX;
+            endOpt2.attack[0].y = midY;
+            endOpt2.defense[0].x = midX;
+            endOpt2.defense[0].y = midY;
             endOpt2.ball = { x: midX, y: midY };
         }
 
@@ -996,21 +1091,21 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 {
                     id: 'A',
                     label: 'Løb i bagrum',
-                    x: 330,
-                    y: 190,
+                    x: 130,
+                    y: 210,
                     r: 35,
                     correct: true,
-                    feedback: 'Super løb ind i det frie rum på kanten!',
+                    feedback: 'Super løb ind i det frie rum bag forsvaret!',
                     end: deepClone(start)
                 },
                 {
                     id: 'B',
-                    label: 'Stå i skyggen',
-                    x: 260,
-                    y: 340,
+                    label: 'Mød bolden kort',
+                    x: 280,
+                    y: 440,
                     r: 35,
                     correct: false,
-                    feedback: 'Her er du dækket af modstanderen og svær at spille.',
+                    feedback: 'Her løber du væk fra det farlige rum og gør det nemt for forsvaret.',
                     end: deepClone(start)
                 }
             ]
@@ -1018,98 +1113,98 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     }
 
     // =========================================================================
-    // BUILT-IN DEFAULT SCENARIOS
+    // BUILT-IN 8v8 & 5v5 SCENARIO TEMPLATES
     // =========================================================================
     function getTemplate8v8() {
         return {
-            docId: 'scen_default_1',
+            docId: 'default_8v8_wing',
             id: 1,
             title: "8v8: Gennembrud & Overtal på Kanten",
             phases: [
                 {
                     type: 'action',
-                    actor: 1,
-                    instruction: "Trin 1 (8v8): Du (1) har bolden på midten. F1 presser dig, mens 6 og 3 har skabt 2v1 på højre kant. Hvad gør du?",
+                    actor: 4,
+                    instruction: "Trin 1: Du (Spiller 4) modtager bolden centralt på midten. F4 træder frem i pres. Hvad gør du?",
                     start: {
                         attack: [
-                            { id: 1, x: 190, y: 390 },
-                            { id: 2, x: 65,  y: 300 },
-                            { id: 3, x: 345, y: 270 },
-                            { id: 4, x: 200, y: 190 },
-                            { id: 5, x: 100, y: 450 },
-                            { id: 6, x: 300, y: 430 },
-                            { id: 7, x: 145, y: 260 },
-                            { id: 8, x: 200, y: 505 }
+                            { id: 1, x: 200, y: 510 },
+                            { id: 2, x: 110, y: 440 },
+                            { id: 3, x: 290, y: 440 },
+                            { id: 4, x: 200, y: 370 },
+                            { id: 5, x: 60,  y: 310 },
+                            { id: 6, x: 340, y: 310 },
+                            { id: 7, x: 160, y: 210 },
+                            { id: 8, x: 250, y: 200 }
                         ],
                         defense: [
-                            { id: 1, x: 190, y: 330 },
-                            { id: 2, x: 110, y: 220 },
-                            { id: 3, x: 285, y: 210 },
-                            { id: 4, x: 200, y: 155 },
-                            { id: 5, x: 85,  y: 310 },
-                            { id: 6, x: 295, y: 310 },
-                            { id: 7, x: 170, y: 435 },
+                            { id: 1, x: 140, y: 380 },
+                            { id: 2, x: 260, y: 380 },
+                            { id: 3, x: 80,  y: 280 },
+                            { id: 4, x: 200, y: 300 },
+                            { id: 5, x: 320, y: 280 },
+                            { id: 6, x: 140, y: 170 },
+                            { id: 7, x: 260, y: 170 },
                             { id: 8, x: 200, y: 40  }
                         ],
-                        ball: { x: 190, y: 390 }
+                        ball: { x: 200, y: 370 }
                     },
                     options: [
                         {
-                            id: 'pass-right-back',
-                            label: 'Spil ud til højre back (6)',
+                            id: 'switch-right',
+                            label: 'Spil ud til 6 (højre kant)',
                             correct: true,
-                            feedback: "Fremragende! Du spiller uden om F1's pres ud til Spiller 6, som nu kan sætte overtallet på højre side.",
+                            feedback: "Stærkt overblik! Du udnytter bredden og spiller Spiller 6 fri på højrekanten.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 190, y: 360 },
-                                    { id: 2, x: 75,  y: 280 },
-                                    { id: 3, x: 350, y: 230 },
-                                    { id: 4, x: 200, y: 175 },
-                                    { id: 5, x: 110, y: 430 },
-                                    { id: 6, x: 310, y: 380 },
-                                    { id: 7, x: 150, y: 245 },
-                                    { id: 8, x: 200, y: 495 }
+                                    { id: 1, x: 200, y: 500 },
+                                    { id: 2, x: 120, y: 420 },
+                                    { id: 3, x: 280, y: 410 },
+                                    { id: 4, x: 210, y: 340 },
+                                    { id: 5, x: 70,  y: 270 },
+                                    { id: 6, x: 345, y: 260 },
+                                    { id: 7, x: 160, y: 180 },
+                                    { id: 8, x: 250, y: 180 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 220, y: 330 },
-                                    { id: 2, x: 120, y: 215 },
-                                    { id: 3, x: 295, y: 205 },
-                                    { id: 4, x: 210, y: 155 },
-                                    { id: 5, x: 110, y: 305 },
-                                    { id: 6, x: 300, y: 315 },
-                                    { id: 7, x: 190, y: 420 },
+                                    { id: 1, x: 160, y: 360 },
+                                    { id: 2, x: 260, y: 350 },
+                                    { id: 3, x: 110, y: 260 },
+                                    { id: 4, x: 220, y: 280 },
+                                    { id: 5, x: 310, y: 230 },
+                                    { id: 6, x: 160, y: 160 },
+                                    { id: 7, x: 260, y: 150 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 310, y: 380 }
+                                ball: { x: 345, y: 260 }
                             }
                         },
                         {
-                            id: 'force-middle',
+                            id: 'force-mid',
                             label: 'Drible gennem midten',
                             correct: false,
-                            feedback: "Midten er helt pakket i 8v8! F1 og F6 lukker af og vinder bolden i farlig omstillingsposition.",
+                            feedback: "For tæt pakket i midten! F4 og F2 lukker rummet og vinder bolden.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 200, y: 330 },
-                                    { id: 2, x: 65,  y: 290 },
-                                    { id: 3, x: 345, y: 260 },
-                                    { id: 4, x: 200, y: 190 },
-                                    { id: 5, x: 100, y: 450 },
-                                    { id: 6, x: 300, y: 420 },
-                                    { id: 7, x: 145, y: 260 },
-                                    { id: 8, x: 200, y: 505 }
+                                    { id: 1, x: 200, y: 510 },
+                                    { id: 2, x: 110, y: 430 },
+                                    { id: 3, x: 290, y: 430 },
+                                    { id: 4, x: 200, y: 310 },
+                                    { id: 5, x: 60,  y: 300 },
+                                    { id: 6, x: 340, y: 300 },
+                                    { id: 7, x: 160, y: 200 },
+                                    { id: 8, x: 250, y: 200 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 200, y: 330 },
-                                    { id: 2, x: 110, y: 220 },
-                                    { id: 3, x: 285, y: 210 },
-                                    { id: 4, x: 200, y: 155 },
-                                    { id: 5, x: 95,  y: 310 },
-                                    { id: 6, x: 235, y: 325 },
-                                    { id: 7, x: 170, y: 430 },
+                                    { id: 1, x: 160, y: 340 },
+                                    { id: 2, x: 230, y: 330 },
+                                    { id: 3, x: 90,  y: 280 },
+                                    { id: 4, x: 200, y: 310 },
+                                    { id: 5, x: 310, y: 280 },
+                                    { id: 6, x: 140, y: 170 },
+                                    { id: 7, x: 260, y: 170 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 200, y: 330 }
+                                ball: { x: 200, y: 310 }
                             }
                         }
                     ],
@@ -1117,183 +1212,183 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 },
                 {
                     type: 'zone',
-                    actor: 3,
-                    instruction: "Trin 2: Spiller 6 har bolden på højre back, og F6 træder frem. Du er højre kant (3) – hvor løber du hen?",
+                    actor: 8,
+                    instruction: "Trin 2: Spiller 6 har bolden på højre kant og mødes af F5. Du er angriber 8 – hvor løber du hen?",
                     start: {
                         attack: [
-                            { id: 1, x: 190, y: 360 },
-                            { id: 2, x: 75,  y: 280 },
-                            { id: 3, x: 350, y: 230 },
-                            { id: 4, x: 200, y: 175 },
-                            { id: 5, x: 110, y: 430 },
-                            { id: 6, x: 310, y: 380 },
-                            { id: 7, x: 150, y: 245 },
-                            { id: 8, x: 200, y: 495 }
+                            { id: 1, x: 200, y: 500 },
+                            { id: 2, x: 120, y: 420 },
+                            { id: 3, x: 280, y: 410 },
+                            { id: 4, x: 210, y: 340 },
+                            { id: 5, x: 70,  y: 270 },
+                            { id: 6, x: 345, y: 260 },
+                            { id: 7, x: 160, y: 180 },
+                            { id: 8, x: 250, y: 180 }
                         ],
                         defense: [
-                            { id: 1, x: 220, y: 330 },
-                            { id: 2, x: 120, y: 215 },
-                            { id: 3, x: 295, y: 205 },
-                            { id: 4, x: 210, y: 155 },
-                            { id: 5, x: 110, y: 305 },
-                            { id: 6, x: 300, y: 315 },
-                            { id: 7, x: 190, y: 420 },
+                            { id: 1, x: 160, y: 360 },
+                            { id: 2, x: 260, y: 350 },
+                            { id: 3, x: 110, y: 260 },
+                            { id: 4, x: 220, y: 280 },
+                            { id: 5, x: 310, y: 230 },
+                            { id: 6, x: 160, y: 160 },
+                            { id: 7, x: 260, y: 150 },
                             { id: 8, x: 200, y: 40  }
                         ],
-                        ball: { x: 310, y: 380 }
+                        ball: { x: 345, y: 260 }
                     },
                     options: createBlankPhase(1, 8, 8).options,
                     zones: [
                         {
                             id: 'A',
-                            label: 'Dybdeløb bag F3',
-                            x: 355,
+                            label: 'Dybdeløb i mellemrummet',
+                            x: 330,
                             y: 130,
-                            r: 35,
+                            r: 34,
                             correct: true,
-                            feedback: "Perfekt timet løb i bagrummet! Spiller 6 slår stikningen forbi F6 og F3 lige ud til dig.",
+                            feedback: "Perfekt dybdeløb bag F5 og F7! Du skaber 2v1-overtal på kanten.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 210, y: 300 },
-                                    { id: 2, x: 95,  y: 210 },
-                                    { id: 3, x: 355, y: 130 },
-                                    { id: 4, x: 185, y: 135 },
-                                    { id: 5, x: 130, y: 390 },
-                                    { id: 6, x: 315, y: 320 },
-                                    { id: 7, x: 235, y: 170 },
-                                    { id: 8, x: 200, y: 480 }
+                                    { id: 1, x: 200, y: 480 },
+                                    { id: 2, x: 130, y: 390 },
+                                    { id: 3, x: 270, y: 370 },
+                                    { id: 4, x: 210, y: 290 },
+                                    { id: 5, x: 90,  y: 220 },
+                                    { id: 6, x: 340, y: 220 },
+                                    { id: 7, x: 160, y: 130 },
+                                    { id: 8, x: 330, y: 130 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 240, y: 280 },
-                                    { id: 2, x: 140, y: 180 },
-                                    { id: 3, x: 305, y: 165 },
-                                    { id: 4, x: 220, y: 140 },
-                                    { id: 5, x: 145, y: 270 },
-                                    { id: 6, x: 305, y: 290 },
-                                    { id: 7, x: 200, y: 380 },
-                                    { id: 8, x: 215, y: 40  }
+                                    { id: 1, x: 170, y: 330 },
+                                    { id: 2, x: 260, y: 310 },
+                                    { id: 3, x: 130, y: 230 },
+                                    { id: 4, x: 230, y: 240 },
+                                    { id: 5, x: 315, y: 205 },
+                                    { id: 6, x: 165, y: 135 },
+                                    { id: 7, x: 255, y: 135 },
+                                    { id: 8, x: 205, y: 40  }
                                 ],
-                                ball: { x: 355, y: 130 }
+                                ball: { x: 330, y: 130 }
                             }
                         },
                         {
                             id: 'B',
-                            label: 'Løb ind i F3',
-                            x: 275,
-                            y: 230,
-                            r: 34,
+                            label: 'Stå passivt bag F7',
+                            x: 240,
+                            y: 190,
+                            r: 32,
                             correct: false,
-                            feedback: "Du søger ind i trafikken hvor F3 allerede står klar til at blokere pasningslinjen.",
+                            feedback: "Du gemmer dig bag forsvareren F7, så Spiller 6 ikke har nogen stikningsmulighed.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 195, y: 340 },
-                                    { id: 2, x: 80,  y: 270 },
-                                    { id: 3, x: 275, y: 230 },
-                                    { id: 4, x: 200, y: 170 },
-                                    { id: 5, x: 115, y: 420 },
-                                    { id: 6, x: 310, y: 365 },
-                                    { id: 7, x: 155, y: 240 },
-                                    { id: 8, x: 200, y: 495 }
+                                    { id: 1, x: 200, y: 490 },
+                                    { id: 2, x: 120, y: 410 },
+                                    { id: 3, x: 280, y: 400 },
+                                    { id: 4, x: 210, y: 330 },
+                                    { id: 5, x: 70,  y: 260 },
+                                    { id: 6, x: 340, y: 240 },
+                                    { id: 7, x: 160, y: 170 },
+                                    { id: 8, x: 240, y: 190 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 225, y: 315 },
-                                    { id: 2, x: 125, y: 210 },
-                                    { id: 3, x: 285, y: 215 },
-                                    { id: 4, x: 210, y: 155 },
-                                    { id: 5, x: 120, y: 295 },
-                                    { id: 6, x: 300, y: 310 },
-                                    { id: 7, x: 190, y: 410 },
+                                    { id: 1, x: 160, y: 350 },
+                                    { id: 2, x: 260, y: 340 },
+                                    { id: 3, x: 110, y: 250 },
+                                    { id: 4, x: 220, y: 270 },
+                                    { id: 5, x: 325, y: 230 },
+                                    { id: 6, x: 160, y: 160 },
+                                    { id: 7, x: 250, y: 160 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 285, y: 215 }
+                                ball: { x: 325, y: 230 }
                             }
                         }
                     ]
                 },
                 {
                     type: 'action',
-                    actor: 3,
-                    instruction: "Trin 3: Du (3) er igennem til baglinjen! F4 og F3 dækker forreste stolpe, mens 4 og 7 fylder feltet. Hvad gør du?",
+                    actor: 8,
+                    instruction: "Trin 3: Du (Spiller 8) er helt fri ved baglinjen! Angriber 7 og 5 stormer i feltet. Hvad gør du?",
                     start: {
                         attack: [
-                            { id: 1, x: 210, y: 300 },
-                            { id: 2, x: 95,  y: 210 },
-                            { id: 3, x: 355, y: 130 },
-                            { id: 4, x: 185, y: 135 },
-                            { id: 5, x: 130, y: 390 },
-                            { id: 6, x: 315, y: 320 },
-                            { id: 7, x: 235, y: 170 },
-                            { id: 8, x: 200, y: 480 }
+                            { id: 1, x: 200, y: 480 },
+                            { id: 2, x: 130, y: 390 },
+                            { id: 3, x: 270, y: 370 },
+                            { id: 4, x: 210, y: 290 },
+                            { id: 5, x: 90,  y: 220 },
+                            { id: 6, x: 340, y: 220 },
+                            { id: 7, x: 160, y: 130 },
+                            { id: 8, x: 330, y: 130 }
                         ],
                         defense: [
-                            { id: 1, x: 240, y: 280 },
-                            { id: 2, x: 140, y: 180 },
-                            { id: 3, x: 305, y: 165 },
-                            { id: 4, x: 220, y: 140 },
-                            { id: 5, x: 145, y: 270 },
-                            { id: 6, x: 305, y: 290 },
-                            { id: 7, x: 200, y: 380 },
-                            { id: 8, x: 215, y: 40  }
+                            { id: 1, x: 170, y: 330 },
+                            { id: 2, x: 260, y: 310 },
+                            { id: 3, x: 130, y: 230 },
+                            { id: 4, x: 230, y: 240 },
+                            { id: 5, x: 315, y: 205 },
+                            { id: 6, x: 165, y: 135 },
+                            { id: 7, x: 255, y: 135 },
+                            { id: 8, x: 205, y: 40  }
                         ],
-                        ball: { x: 355, y: 130 }
+                        ball: { x: 330, y: 130 }
                     },
                     options: [
                         {
                             id: 'cutback-7',
-                            label: 'Cutback skråt tilbage til 7',
+                            label: 'Cutback til 7 i feltet',
                             correct: true,
-                            feedback: "MÅÅÅL! Forsvaret falder mod målet, så Spiller 7 er helt fri til et sikkert spark i nettet!",
+                            feedback: "MÅÅÅL! Et knivskarpt cutback til Spiller 7, der placerer bolden sikkert forbi F8!",
                             end: {
                                 attack: [
-                                    { id: 1, x: 210, y: 260 },
-                                    { id: 2, x: 110, y: 160 },
-                                    { id: 3, x: 355, y: 95  },
-                                    { id: 4, x: 175, y: 95  },
-                                    { id: 5, x: 140, y: 350 },
-                                    { id: 6, x: 315, y: 280 },
-                                    { id: 7, x: 245, y: 145 },
-                                    { id: 8, x: 200, y: 460 }
+                                    { id: 1, x: 200, y: 460 },
+                                    { id: 2, x: 140, y: 360 },
+                                    { id: 3, x: 270, y: 340 },
+                                    { id: 4, x: 210, y: 240 },
+                                    { id: 5, x: 110, y: 150 },
+                                    { id: 6, x: 330, y: 190 },
+                                    { id: 7, x: 160, y: 95  },
+                                    { id: 8, x: 320, y: 95  }
                                 ],
                                 defense: [
-                                    { id: 1, x: 240, y: 230 },
-                                    { id: 2, x: 145, y: 130 },
-                                    { id: 3, x: 315, y: 115 },
-                                    { id: 4, x: 230, y: 105 },
-                                    { id: 5, x: 160, y: 230 },
-                                    { id: 6, x: 305, y: 240 },
-                                    { id: 7, x: 200, y: 340 },
-                                    { id: 8, x: 225, y: 38  }
+                                    { id: 1, x: 180, y: 300 },
+                                    { id: 2, x: 260, y: 280 },
+                                    { id: 3, x: 140, y: 200 },
+                                    { id: 4, x: 230, y: 200 },
+                                    { id: 5, x: 310, y: 170 },
+                                    { id: 6, x: 175, y: 115 },
+                                    { id: 7, x: 265, y: 105 },
+                                    { id: 8, x: 215, y: 35  }
                                 ],
                                 ball: { x: 185, y: 10 }
                             }
                         },
                         {
-                            id: 'shoot-tight',
-                            label: 'Afslut selv fra baglinjen',
+                            id: 'narrow-shot',
+                            label: 'Afslut fra spids vinkel',
                             correct: false,
-                            feedback: "Målmanden (F8) dækker nærmeste stolpe perfekt! En cutback til 7 eller 4 gav en langt større målchance.",
+                            feedback: "Målmanden (F8) dækker stolpen af, mens Spiller 7 og 5 stod helt frie i feltet!",
                             end: {
                                 attack: [
-                                    { id: 1, x: 210, y: 280 },
-                                    { id: 2, x: 100, y: 190 },
-                                    { id: 3, x: 350, y: 105 },
-                                    { id: 4, x: 185, y: 115 },
-                                    { id: 5, x: 135, y: 370 },
-                                    { id: 6, x: 315, y: 300 },
-                                    { id: 7, x: 235, y: 155 },
-                                    { id: 8, x: 200, y: 470 }
+                                    { id: 1, x: 200, y: 470 },
+                                    { id: 2, x: 130, y: 380 },
+                                    { id: 3, x: 270, y: 360 },
+                                    { id: 4, x: 210, y: 270 },
+                                    { id: 5, x: 100, y: 180 },
+                                    { id: 6, x: 335, y: 200 },
+                                    { id: 7, x: 160, y: 110 },
+                                    { id: 8, x: 315, y: 100 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 240, y: 260 },
-                                    { id: 2, x: 140, y: 160 },
-                                    { id: 3, x: 310, y: 140 },
-                                    { id: 4, x: 225, y: 125 },
-                                    { id: 5, x: 150, y: 250 },
-                                    { id: 6, x: 305, y: 270 },
-                                    { id: 7, x: 200, y: 360 },
-                                    { id: 8, x: 240, y: 45  }
+                                    { id: 1, x: 170, y: 320 },
+                                    { id: 2, x: 260, y: 300 },
+                                    { id: 3, x: 130, y: 220 },
+                                    { id: 4, x: 230, y: 220 },
+                                    { id: 5, x: 310, y: 190 },
+                                    { id: 6, x: 170, y: 125 },
+                                    { id: 7, x: 260, y: 120 },
+                                    { id: 8, x: 230, y: 45  }
                                 ],
-                                ball: { x: 240, y: 45 }
+                                ball: { x: 230, y: 45 }
                             }
                         }
                     ],
@@ -1305,94 +1400,94 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
     function getTemplate8v8HighPress() {
         return {
-            docId: 'scen_default_2',
+            docId: 'default_8v8_press',
             id: 2,
             title: "8v8: Opbygning mod Højt Pres",
             phases: [
                 {
                     type: 'action',
-                    actor: 8,
-                    instruction: "Trin 1 (8v8): Du er målmand/sweeper (8) med bolden. F7 og F1 presser højt på dine backs 5 og 6. Hvad gør du?",
+                    actor: 1,
+                    instruction: "Trin 1: Målspark i 8v8! Modstanderens angribere F1 og F2 presser højt. Hvem spiller du som målmand (1)?",
                     start: {
                         attack: [
-                            { id: 1, x: 200, y: 390 },
-                            { id: 2, x: 55,  y: 320 },
-                            { id: 3, x: 345, y: 320 },
-                            { id: 4, x: 200, y: 210 },
-                            { id: 5, x: 95,  y: 460 },
-                            { id: 6, x: 305, y: 460 },
-                            { id: 7, x: 140, y: 290 },
-                            { id: 8, x: 200, y: 515 }
+                            { id: 1, x: 200, y: 525 },
+                            { id: 2, x: 95,  y: 470 },
+                            { id: 3, x: 305, y: 470 },
+                            { id: 4, x: 200, y: 410 },
+                            { id: 5, x: 55,  y: 340 },
+                            { id: 6, x: 345, y: 340 },
+                            { id: 7, x: 150, y: 240 },
+                            { id: 8, x: 250, y: 240 }
                         ],
                         defense: [
-                            { id: 1, x: 220, y: 375 },
-                            { id: 2, x: 115, y: 230 },
-                            { id: 3, x: 285, y: 230 },
-                            { id: 4, x: 200, y: 170 },
-                            { id: 5, x: 85,  y: 350 },
-                            { id: 6, x: 315, y: 365 },
-                            { id: 7, x: 155, y: 445 },
+                            { id: 1, x: 150, y: 430 },
+                            { id: 2, x: 230, y: 425 },
+                            { id: 3, x: 80,  y: 350 },
+                            { id: 4, x: 200, y: 340 },
+                            { id: 5, x: 310, y: 350 },
+                            { id: 6, x: 140, y: 210 },
+                            { id: 7, x: 260, y: 210 },
                             { id: 8, x: 200, y: 40  }
                         ],
-                        ball: { x: 200, y: 515 }
+                        ball: { x: 200, y: 525 }
                     },
                     options: [
                         {
-                            id: 'play-pivot',
-                            label: 'Spil forbi F7 ind til 1',
+                            id: 'play-3',
+                            label: 'Spil bredt til 3 (højre back)',
                             correct: true,
-                            feedback: "Stærkt mod til at spille gennem presset! Spiller 1 er fri centralt bag første preslinje.",
+                            feedback: "Godt set! F2 dækker midten, så højre back (Spiller 3) har god plads til at føre bolden frem.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 200, y: 380 },
-                                    { id: 2, x: 55,  y: 300 },
-                                    { id: 3, x: 345, y: 300 },
-                                    { id: 4, x: 200, y: 200 },
-                                    { id: 5, x: 95,  y: 450 },
-                                    { id: 6, x: 305, y: 450 },
-                                    { id: 7, x: 140, y: 275 },
-                                    { id: 8, x: 200, y: 505 }
+                                    { id: 1, x: 200, y: 520 },
+                                    { id: 2, x: 95,  y: 465 },
+                                    { id: 3, x: 315, y: 445 },
+                                    { id: 4, x: 210, y: 400 },
+                                    { id: 5, x: 60,  y: 320 },
+                                    { id: 6, x: 345, y: 310 },
+                                    { id: 7, x: 150, y: 230 },
+                                    { id: 8, x: 250, y: 220 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 225, y: 345 },
-                                    { id: 2, x: 115, y: 225 },
-                                    { id: 3, x: 285, y: 225 },
-                                    { id: 4, x: 200, y: 165 },
-                                    { id: 5, x: 95,  y: 330 },
-                                    { id: 6, x: 305, y: 340 },
-                                    { id: 7, x: 170, y: 430 },
+                                    { id: 1, x: 170, y: 420 },
+                                    { id: 2, x: 260, y: 410 },
+                                    { id: 3, x: 100, y: 340 },
+                                    { id: 4, x: 215, y: 340 },
+                                    { id: 5, x: 315, y: 330 },
+                                    { id: 6, x: 150, y: 210 },
+                                    { id: 7, x: 265, y: 205 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 200, y: 380 }
+                                ball: { x: 315, y: 445 }
                             }
                         },
                         {
-                            id: 'pass-trapped-6',
-                            label: 'Spil kort til 6 (lukket af F6)',
+                            id: 'play-4-press',
+                            label: 'Spil direkte op på 4 i presset',
                             correct: false,
-                            feedback: "F6 står lige i ryggen på Spiller 6 og erobrer bolden tæt på jeres eget mål!",
+                            feedback: "Farligt! F1, F2 og F4 omringer Spiller 4 lige foran eget felt.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 200, y: 390 },
-                                    { id: 2, x: 55,  y: 320 },
-                                    { id: 3, x: 345, y: 320 },
-                                    { id: 4, x: 200, y: 210 },
-                                    { id: 5, x: 95,  y: 460 },
-                                    { id: 6, x: 305, y: 440 },
-                                    { id: 7, x: 140, y: 290 },
-                                    { id: 8, x: 200, y: 515 }
+                                    { id: 1, x: 200, y: 525 },
+                                    { id: 2, x: 95,  y: 470 },
+                                    { id: 3, x: 305, y: 470 },
+                                    { id: 4, x: 200, y: 410 },
+                                    { id: 5, x: 55,  y: 340 },
+                                    { id: 6, x: 345, y: 340 },
+                                    { id: 7, x: 150, y: 240 },
+                                    { id: 8, x: 250, y: 240 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 230, y: 375 },
-                                    { id: 2, x: 115, y: 230 },
-                                    { id: 3, x: 285, y: 230 },
-                                    { id: 4, x: 200, y: 170 },
-                                    { id: 5, x: 85,  y: 350 },
-                                    { id: 6, x: 305, y: 425 },
-                                    { id: 7, x: 175, y: 455 },
+                                    { id: 1, x: 185, y: 415 },
+                                    { id: 2, x: 215, y: 415 },
+                                    { id: 3, x: 90,  y: 350 },
+                                    { id: 4, x: 200, y: 385 },
+                                    { id: 5, x: 310, y: 350 },
+                                    { id: 6, x: 140, y: 210 },
+                                    { id: 7, x: 260, y: 210 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 305, y: 425 }
+                                ball: { x: 200, y: 400 }
                             }
                         }
                     ],
@@ -1400,183 +1495,183 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 },
                 {
                     type: 'zone',
-                    actor: 2,
-                    instruction: "Trin 2: Spiller 1 har vendt op med bolden! Du er venstre kant (2) – hvor udnytter du det store rum?",
+                    actor: 4,
+                    instruction: "Trin 2: Spiller 3 har bolden på højre back, og F5 lukker kanten. Du er midtbanespiller 4 – hvor skaber du en pasningsvinkel?",
                     start: {
                         attack: [
-                            { id: 1, x: 200, y: 380 },
-                            { id: 2, x: 55,  y: 300 },
-                            { id: 3, x: 345, y: 300 },
-                            { id: 4, x: 200, y: 200 },
-                            { id: 5, x: 95,  y: 450 },
-                            { id: 6, x: 305, y: 450 },
-                            { id: 7, x: 140, y: 275 },
-                            { id: 8, x: 200, y: 505 }
+                            { id: 1, x: 200, y: 520 },
+                            { id: 2, x: 95,  y: 465 },
+                            { id: 3, x: 315, y: 445 },
+                            { id: 4, x: 210, y: 400 },
+                            { id: 5, x: 60,  y: 320 },
+                            { id: 6, x: 345, y: 310 },
+                            { id: 7, x: 150, y: 230 },
+                            { id: 8, x: 250, y: 220 }
                         ],
                         defense: [
-                            { id: 1, x: 225, y: 345 },
-                            { id: 2, x: 115, y: 225 },
-                            { id: 3, x: 285, y: 225 },
-                            { id: 4, x: 200, y: 165 },
-                            { id: 5, x: 95,  y: 330 },
-                            { id: 6, x: 305, y: 340 },
-                            { id: 7, x: 170, y: 430 },
+                            { id: 1, x: 170, y: 420 },
+                            { id: 2, x: 260, y: 410 },
+                            { id: 3, x: 100, y: 340 },
+                            { id: 4, x: 215, y: 340 },
+                            { id: 5, x: 315, y: 330 },
+                            { id: 6, x: 150, y: 210 },
+                            { id: 7, x: 265, y: 205 },
                             { id: 8, x: 200, y: 40  }
                         ],
-                        ball: { x: 200, y: 380 }
+                        ball: { x: 315, y: 445 }
                     },
                     options: createBlankPhase(1, 8, 8).options,
                     zones: [
                         {
                             id: 'A',
-                            label: 'Dybdeløb langs venstre kant',
-                            x: 60,
-                            y: 155,
-                            r: 36,
+                            label: 'Træk ud i halvrummet',
+                            x: 260,
+                            y: 365,
+                            r: 32,
                             correct: true,
-                            feedback: "Kanon løb! F5 er fanget højt oppe, og Spiller 1 sender dig alene afsted mod mål!",
+                            feedback: "Fremragende bevægelse! Du finder lommen mellem F2, F4 og F5 og modtager bolden retvendt!",
                             end: {
                                 attack: [
-                                    { id: 1, x: 190, y: 330 },
-                                    { id: 2, x: 60,  y: 155 },
-                                    { id: 3, x: 335, y: 210 },
-                                    { id: 4, x: 210, y: 130 },
-                                    { id: 5, x: 110, y: 390 },
-                                    { id: 6, x: 295, y: 390 },
-                                    { id: 7, x: 155, y: 185 },
-                                    { id: 8, x: 200, y: 490 }
+                                    { id: 1, x: 200, y: 510 },
+                                    { id: 2, x: 100, y: 450 },
+                                    { id: 3, x: 315, y: 410 },
+                                    { id: 4, x: 260, y: 365 },
+                                    { id: 5, x: 65,  y: 280 },
+                                    { id: 6, x: 345, y: 260 },
+                                    { id: 7, x: 140, y: 190 },
+                                    { id: 8, x: 230, y: 180 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 200, y: 295 },
-                                    { id: 2, x: 110, y: 175 },
-                                    { id: 3, x: 270, y: 180 },
-                                    { id: 4, x: 185, y: 135 },
-                                    { id: 5, x: 100, y: 265 },
-                                    { id: 6, x: 295, y: 290 },
-                                    { id: 7, x: 185, y: 380 },
-                                    { id: 8, x: 185, y: 40  }
+                                    { id: 1, x: 180, y: 400 },
+                                    { id: 2, x: 270, y: 395 },
+                                    { id: 3, x: 110, y: 320 },
+                                    { id: 4, x: 220, y: 325 },
+                                    { id: 5, x: 320, y: 310 },
+                                    { id: 6, x: 150, y: 195 },
+                                    { id: 7, x: 260, y: 190 },
+                                    { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 60, y: 155 }
+                                ball: { x: 260, y: 365 }
                             }
                         },
                         {
                             id: 'B',
-                            label: 'Mød bolden baglæns',
-                            x: 90,
-                            y: 380,
-                            r: 34,
+                            label: 'Løb over mod venstre back',
+                            x: 130,
+                            y: 430,
+                            r: 32,
                             correct: false,
-                            feedback: "Når hele modstanderholdet står højt, skal vi true bagrummet – ikke falde ned i eget forsvar!",
+                            feedback: "For langt væk fra boldholderen! Du efterlader Spiller 3 alene mod F2 og F5.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 200, y: 365 },
-                                    { id: 2, x: 90,  y: 380 },
-                                    { id: 3, x: 345, y: 290 },
-                                    { id: 4, x: 200, y: 200 },
-                                    { id: 5, x: 95,  y: 450 },
-                                    { id: 6, x: 305, y: 450 },
-                                    { id: 7, x: 140, y: 275 },
-                                    { id: 8, x: 200, y: 505 }
+                                    { id: 1, x: 200, y: 515 },
+                                    { id: 2, x: 95,  y: 465 },
+                                    { id: 3, x: 315, y: 430 },
+                                    { id: 4, x: 130, y: 430 },
+                                    { id: 5, x: 60,  y: 310 },
+                                    { id: 6, x: 345, y: 300 },
+                                    { id: 7, x: 150, y: 220 },
+                                    { id: 8, x: 250, y: 210 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 215, y: 340 },
-                                    { id: 2, x: 115, y: 225 },
-                                    { id: 3, x: 285, y: 225 },
-                                    { id: 4, x: 200, y: 165 },
-                                    { id: 5, x: 105, y: 345 },
-                                    { id: 6, x: 305, y: 340 },
-                                    { id: 7, x: 170, y: 425 },
+                                    { id: 1, x: 170, y: 410 },
+                                    { id: 2, x: 285, y: 415 },
+                                    { id: 3, x: 100, y: 340 },
+                                    { id: 4, x: 215, y: 340 },
+                                    { id: 5, x: 325, y: 360 },
+                                    { id: 6, x: 150, y: 210 },
+                                    { id: 7, x: 265, y: 205 },
                                     { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 105, y: 355 }
+                                ball: { x: 315, y: 415 }
                             }
                         }
                     ]
                 },
                 {
                     type: 'action',
-                    actor: 2,
-                    instruction: "Trin 3: Du (2) har fri bane ned mod feltet, og F2 kommer ud imod dig. Spiller 4 og 7 stormer med i boksen! Hvad gør du?",
+                    actor: 4,
+                    instruction: "Trin 3: Du (Spiller 4) er retvendt på midten! Forsvaret er skubbet over mod højre, og 5 er helt fri på venstre kant.",
                     start: {
                         attack: [
-                            { id: 1, x: 190, y: 330 },
-                            { id: 2, x: 60,  y: 155 },
-                            { id: 3, x: 335, y: 210 },
-                            { id: 4, x: 210, y: 130 },
-                            { id: 5, x: 110, y: 390 },
-                            { id: 6, x: 295, y: 390 },
-                            { id: 7, x: 155, y: 185 },
-                            { id: 8, x: 200, y: 490 }
+                            { id: 1, x: 200, y: 510 },
+                            { id: 2, x: 100, y: 450 },
+                            { id: 3, x: 315, y: 410 },
+                            { id: 4, x: 260, y: 365 },
+                            { id: 5, x: 65,  y: 280 },
+                            { id: 6, x: 345, y: 260 },
+                            { id: 7, x: 140, y: 190 },
+                            { id: 8, x: 230, y: 180 }
                         ],
                         defense: [
-                            { id: 1, x: 200, y: 295 },
-                            { id: 2, x: 110, y: 175 },
-                            { id: 3, x: 270, y: 180 },
-                            { id: 4, x: 185, y: 135 },
-                            { id: 5, x: 100, y: 265 },
-                            { id: 6, x: 295, y: 290 },
-                            { id: 7, x: 185, y: 380 },
-                            { id: 8, x: 185, y: 40  }
+                            { id: 1, x: 180, y: 400 },
+                            { id: 2, x: 270, y: 395 },
+                            { id: 3, x: 110, y: 320 },
+                            { id: 4, x: 220, y: 325 },
+                            { id: 5, x: 320, y: 310 },
+                            { id: 6, x: 150, y: 195 },
+                            { id: 7, x: 260, y: 190 },
+                            { id: 8, x: 200, y: 40  }
                         ],
-                        ball: { x: 60, y: 155 }
+                        ball: { x: 260, y: 365 }
                     },
                     options: [
                         {
-                            id: 'pass-across-4',
-                            label: 'Spil på tværs til 4',
+                            id: 'switch-5',
+                            label: 'Spilvending ud til 5',
                             correct: true,
-                            feedback: "MÅÅÅL! Hurtig 8v8-omstilling fra egen målmand til scoring på tre træk!",
+                            feedback: "Mesterligt! Hele det høje pres er spillet ud af brættet, og Spiller 5 har fri bane mod mål!",
                             end: {
                                 attack: [
-                                    { id: 1, x: 195, y: 280 },
-                                    { id: 2, x: 75,  y: 120 },
-                                    { id: 3, x: 320, y: 160 },
-                                    { id: 4, x: 225, y: 95  },
-                                    { id: 5, x: 120, y: 360 },
-                                    { id: 6, x: 295, y: 350 },
-                                    { id: 7, x: 165, y: 130 },
-                                    { id: 8, x: 200, y: 470 }
+                                    { id: 1, x: 200, y: 490 },
+                                    { id: 2, x: 110, y: 400 },
+                                    { id: 3, x: 300, y: 380 },
+                                    { id: 4, x: 240, y: 330 },
+                                    { id: 5, x: 65,  y: 170 },
+                                    { id: 6, x: 335, y: 230 },
+                                    { id: 7, x: 150, y: 130 },
+                                    { id: 8, x: 230, y: 140 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 200, y: 250 },
-                                    { id: 2, x: 105, y: 140 },
-                                    { id: 3, x: 260, y: 135 },
-                                    { id: 4, x: 180, y: 110 },
-                                    { id: 5, x: 115, y: 220 },
-                                    { id: 6, x: 290, y: 245 },
-                                    { id: 7, x: 190, y: 340 },
-                                    { id: 8, x: 180, y: 38  }
+                                    { id: 1, x: 170, y: 360 },
+                                    { id: 2, x: 250, y: 360 },
+                                    { id: 3, x: 105, y: 250 },
+                                    { id: 4, x: 200, y: 280 },
+                                    { id: 5, x: 300, y: 270 },
+                                    { id: 6, x: 145, y: 165 },
+                                    { id: 7, x: 245, y: 170 },
+                                    { id: 8, x: 195, y: 40  }
                                 ],
-                                ball: { x: 215, y: 10 }
+                                ball: { x: 65, y: 170 }
                             }
                         },
                         {
-                            id: 'dribble-f2',
-                            label: 'Stop op og drible mod F2',
+                            id: 'back-to-3',
+                            label: 'Spil tilbage i hjørnet til 3',
                             correct: false,
-                            feedback: "Ved at stoppe op giver du F5 og F4 tid til at komme hjem og lukke kontrachancen.",
+                            feedback: "Du spiller bolden tilbage i presset, hvor F2 og F5 straks lukker Spiller 3 inde.",
                             end: {
                                 attack: [
-                                    { id: 1, x: 190, y: 310 },
-                                    { id: 2, x: 95,  y: 165 },
-                                    { id: 3, x: 335, y: 195 },
-                                    { id: 4, x: 210, y: 120 },
-                                    { id: 5, x: 110, y: 380 },
-                                    { id: 6, x: 295, y: 380 },
-                                    { id: 7, x: 155, y: 170 },
-                                    { id: 8, x: 200, y: 485 }
+                                    { id: 1, x: 200, y: 510 },
+                                    { id: 2, x: 100, y: 450 },
+                                    { id: 3, x: 315, y: 410 },
+                                    { id: 4, x: 260, y: 365 },
+                                    { id: 5, x: 65,  y: 280 },
+                                    { id: 6, x: 345, y: 260 },
+                                    { id: 7, x: 140, y: 190 },
+                                    { id: 8, x: 230, y: 180 }
                                 ],
                                 defense: [
-                                    { id: 1, x: 200, y: 275 },
-                                    { id: 2, x: 100, y: 165 },
-                                    { id: 3, x: 265, y: 165 },
-                                    { id: 4, x: 175, y: 135 },
-                                    { id: 5, x: 105, y: 210 },
-                                    { id: 6, x: 295, y: 275 },
-                                    { id: 7, x: 185, y: 365 },
-                                    { id: 8, x: 185, y: 40  }
+                                    { id: 1, x: 190, y: 400 },
+                                    { id: 2, x: 295, y: 405 },
+                                    { id: 3, x: 110, y: 320 },
+                                    { id: 4, x: 230, y: 330 },
+                                    { id: 5, x: 325, y: 375 },
+                                    { id: 6, x: 150, y: 195 },
+                                    { id: 7, x: 260, y: 190 },
+                                    { id: 8, x: 200, y: 40  }
                                 ],
-                                ball: { x: 100, y: 165 }
+                                ball: { x: 315, y: 400 }
                             }
                         }
                     ],
@@ -1588,14 +1683,14 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
     function getTemplate5v5() {
         return {
-            docId: 'scen_default_3',
+            docId: 'default_5v5_switch',
             id: 3,
             title: "5v5: Spilvending & Bredde",
             phases: [
                 {
                     type: 'action',
                     actor: 1,
-                    instruction: "Trin 1 (5v5): Du (1) er under pres på venstre side. Forsvaret har skubbet over. Hvad gør du?",
+                    instruction: "Trin 1: Du (Spiller 1) er under pres på venstre side. Forsvaret har skubbet over. Hvad gør du?",
                     start: {
                         attack: [
                             { id: 1, x: 90,  y: 410 },
@@ -1609,7 +1704,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                             { id: 2, x: 170, y: 340 },
                             { id: 3, x: 240, y: 310 },
                             { id: 4, x: 180, y: 210 },
-                            { id: 5, x: 200, y: 45  }
+                            { id: 5, x: 200, y: 50  }
                         ],
                         ball: { x: 90, y: 410 }
                     },
@@ -1632,7 +1727,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                                     { id: 2, x: 190, y: 340 },
                                     { id: 3, x: 250, y: 310 },
                                     { id: 4, x: 190, y: 210 },
-                                    { id: 5, x: 200, y: 45  }
+                                    { id: 5, x: 200, y: 50  }
                                 ],
                                 ball: { x: 190, y: 440 }
                             }
@@ -1655,7 +1750,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                                     { id: 2, x: 140, y: 340 },
                                     { id: 3, x: 230, y: 310 },
                                     { id: 4, x: 180, y: 210 },
-                                    { id: 5, x: 200, y: 45  }
+                                    { id: 5, x: 200, y: 50  }
                                 ],
                                 ball: { x: 110, y: 350 }
                             }
@@ -1680,7 +1775,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                             { id: 2, x: 190, y: 340 },
                             { id: 3, x: 250, y: 310 },
                             { id: 4, x: 190, y: 210 },
-                            { id: 5, x: 200, y: 45  }
+                            { id: 5, x: 200, y: 50  }
                         ],
                         ball: { x: 190, y: 440 }
                     },
@@ -1707,7 +1802,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                                     { id: 2, x: 230, y: 310 },
                                     { id: 3, x: 290, y: 230 },
                                     { id: 4, x: 210, y: 160 },
-                                    { id: 5, x: 210, y: 45  }
+                                    { id: 5, x: 210, y: 50  }
                                 ],
                                 ball: { x: 340, y: 200 }
                             }
@@ -1733,7 +1828,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                                     { id: 2, x: 200, y: 340 },
                                     { id: 3, x: 240, y: 330 },
                                     { id: 4, x: 190, y: 210 },
-                                    { id: 5, x: 200, y: 45  }
+                                    { id: 5, x: 200, y: 50  }
                                 ],
                                 ball: { x: 240, y: 330 }
                             }
@@ -1743,7 +1838,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 {
                     type: 'action',
                     actor: 3,
-                    instruction: "Trin 3: Du (3) har modtaget bolden i fuld fart! 4 og 5 er i feltet. Hvad er den bedste afslutning?",
+                    instruction: "Trin 3: Du (Spiller 3) har modtaget bolden i fuld fart! 4 og 5 er i feltet. Hvad er den bedste afslutning?",
                     start: {
                         attack: [
                             { id: 1, x: 100, y: 330 },
@@ -1757,7 +1852,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                             { id: 2, x: 230, y: 310 },
                             { id: 3, x: 290, y: 230 },
                             { id: 4, x: 210, y: 160 },
-                            { id: 5, x: 210, y: 45  }
+                            { id: 5, x: 210, y: 50  }
                         ],
                         ball: { x: 340, y: 200 }
                     },
@@ -1803,9 +1898,9 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                                     { id: 2, x: 240, y: 280 },
                                     { id: 3, x: 300, y: 200 },
                                     { id: 4, x: 210, y: 150 },
-                                    { id: 5, x: 230, y: 45  }
+                                    { id: 5, x: 230, y: 50  }
                                 ],
-                                ball: { x: 230, y: 45 }
+                                ball: { x: 230, y: 50 }
                             }
                         }
                     ],
@@ -1815,150 +1910,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         };
     }
 
-    function getDefaultScenarios() {
-        return [
-            getTemplate8v8(),
-            getTemplate8v8HighPress(),
-            getTemplate5v5()
-        ];
-    }
-
-    // =========================================================================
-    // APPLICATION STATE
-    // =========================================================================
-    let db = null;
-    let currentUser = null;
-    let coachPin = '1234';
-    let isCoachUnlocked = false;
-    let currentView = 'overview'; // 'overview' | 'play' | 'coach'
-    let overviewFilter = 'ALL'; // 'ALL' | '8v8' | '5v5' | 'SMALL'
-    let completedDocIds = new Set();
-
-    // All scenarios loaded from Firestore (or fallback)
-    let scenarios = [];
-    let hasInitialSnapshot = false;
-    let isSeedingDefaults = false;
-
-    // Active Player Gameplay State
-    let playState = {
-        active: false,
-        scen: null,
-        phaseIdx: 0,
-        status: 'IDLE', // WAITING | ANIMATING | RESULT
-        snapshot: null,
-        targetSnapshot: null,
-        isCorrect: false,
-        feedback: '',
-        animStart: 0,
-        particles: [],
-        rafId: null
-    };
-
-    // Active Coach Editor State
-    let activeCoachDocId = null;
-    let editingScenario = null; // Working copy being edited in Coach Mode
-    let hasUnsavedChanges = false;
-    let currentPhaseIdx = 0;
-    let editMode = 'start'; // 'start' | 'end0' | 'end1'
-    let snapToGrid = true;
-    let dragTarget = null;
-    let editorAnim = { active: false, startTime: 0, choiceIdx: 0 };
-
-    // Coach Test Modal State
-    let simState = {
-        open: false,
-        scen: null,
-        phaseIdx: 0,
-        status: 'IDLE',
-        snapshot: null,
-        targetSnapshot: null,
-        isCorrect: false,
-        feedback: '',
-        animStart: 0,
-        particles: [],
-        rafId: null
-    };
-
-    // Canvases
-    const playCanvas = document.getElementById('playCanvas');
-    const playCtx = playCanvas.getContext('2d');
-    const editorCanvas = document.getElementById('editorCanvas');
-    const editorCtx = editorCanvas.getContext('2d');
-    const simCanvas = document.getElementById('simCanvas');
-    const simCtx = simCanvas.getContext('2d');
-
-    function setupHiDPICanvas(canvas, ctx) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = LOGICAL_W * dpr;
-        canvas.height = LOGICAL_H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    setupHiDPICanvas(playCanvas, playCtx);
-    setupHiDPICanvas(editorCanvas, editorCtx);
-    setupHiDPICanvas(simCanvas, simCtx);
-
-    // =========================================================================
-    // TOAST & CONFIRMATION MODAL HELPERS
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(msg, icon = '✅') {
-        const toast = document.getElementById('toast');
-        document.getElementById('toast-msg').textContent = msg;
-        document.getElementById('toast-icon').textContent = icon;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2700);
-    }
-
-    function openConfirmModal({ icon = '⚠️', title, message, primaryText, primaryColor = 'bg-red-600 hover:bg-red-700', onPrimary, secondaryText = null, onSecondary = null }) {
-        const modal = document.getElementById('modal-confirm');
-        document.getElementById('confirm-icon').textContent = icon;
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-message').textContent = message;
-
-        const btnPrimary = document.getElementById('btn-confirm-primary');
-        btnPrimary.textContent = primaryText;
-        btnPrimary.className = `w-full py-2.5 px-4 rounded-xl text-white text-sm font-extrabold shadow cursor-pointer ${primaryColor}`;
-        btnPrimary.onclick = () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            if (onPrimary) onPrimary();
-        };
-
-        const btnSec = document.getElementById('btn-confirm-secondary');
-        if (secondaryText) {
-            btnSec.textContent = secondaryText;
-            btnSec.classList.remove('hidden');
-            btnSec.onclick = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                if (onSecondary) onSecondary();
-            };
-        } else {
-            btnSec.classList.add('hidden');
-            btnSec.onclick = null;
-        }
-
-        document.getElementById('btn-confirm-cancel').onclick = () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-
-    function setSyncStatus(text, isReady = true) {
-        const badge = document.getElementById('cloud-sync-badge');
-        const txtEl = document.getElementById('cloud-sync-text');
-        const dot = badge.querySelector('span');
-        txtEl.textContent = text;
-        dot.className = isReady ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-    }
-
-    // =========================================================================
-    // NORMALIZATION & SANITIZATION
-    // =========================================================================
     function normalizeSnapshot(rawSnap, fallbackSnap) {
         if (!rawSnap || typeof rawSnap !== 'object') return deepClone(fallbackSnap);
         if (Array.isArray(rawSnap.attack) && Array.isArray(rawSnap.defense)) {
@@ -1973,24 +1924,30 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                     x: Number(p.x) || 200,
                     y: Number(p.y) || 250
                 })),
-                ball: rawSnap.ball ? { x: Number(rawSnap.ball.x) || 200, y: Number(rawSnap.ball.y) || 350 } : { x: 200, y: 350 }
+                ball: rawSnap.ball
+                    ? { x: Number(rawSnap.ball.x) || 200, y: Number(rawSnap.ball.y) || 350 }
+                    : { x: 200, y: 350 }
             };
         }
-        // Legacy 2v1 support
         if (rawSnap.p1) {
             const attack = [{ id: 1, x: Number(rawSnap.p1.x) || 150, y: Number(rawSnap.p1.y) || 420 }];
             if (rawSnap.p2) attack.push({ id: 2, x: Number(rawSnap.p2.x) || 280, y: Number(rawSnap.p2.y) || 380 });
             const defense = rawSnap.d ? [{ id: 1, x: Number(rawSnap.d.x) || 200, y: Number(rawSnap.d.y) || 310 }] : [];
-            const ball = rawSnap.ball ? { x: Number(rawSnap.ball.x) || attack[0].x, y: Number(rawSnap.ball.y) || attack[0].y } : { x: attack[0].x, y: attack[0].y };
+            const ball = rawSnap.ball
+                ? { x: Number(rawSnap.ball.x) || attack[0].x, y: Number(rawSnap.ball.y) || attack[0].y }
+                : { x: attack[0].x, y: attack[0].y };
             return { attack, defense, ball };
         }
         return deepClone(fallbackSnap);
     }
 
     function normalizeScenario(raw, docIdOverride = null) {
-        const phasesRaw = Array.isArray(raw.phases) && raw.phases.length > 0 ? raw.phases : [createBlankPhase(0, 8, 8)];
+        const phasesRaw = Array.isArray(raw && raw.phases) && raw.phases.length > 0
+            ? raw.phases
+            : [createBlankPhase(0, 8, 8)];
+
         return {
-            docId: docIdOverride || raw.docId || `scen_${Date.now()}`,
+            docId: docIdOverride || raw.docId || `scen_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
             id: Number(raw.id) || 1,
             title: String(raw.title || 'Unavngivet Scenarie'),
             phases: phasesRaw.map((ph, idx) => {
@@ -2031,34 +1988,146 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         };
     }
 
-    function getScenarioFormatLabel(scen) {
-        const start = scen.phases?.[0]?.start;
-        if (!start) return '8v8';
-        return `${start.attack.length}v${start.defense.length}`;
+    function getDefaultScenarios() {
+        if (Array.isArray(EMBEDDED_SCENARIOS) && EMBEDDED_SCENARIOS.length > 0) {
+            return EMBEDDED_SCENARIOS.map(s => normalizeScenario(s, s.docId));
+        }
+        return [
+            getTemplate8v8(),
+            getTemplate8v8HighPress(),
+            getTemplate5v5()
+        ];
     }
 
     // =========================================================================
-    // FIRESTORE PERSISTENCE (FOLLOWING ALL 3 MANDATORY RULES)
+    // APPLICATION STATE
     // =========================================================================
+    let db = null;
+    let currentUser = null;
+    let activeCustomFirebaseConfig = CUSTOM_FIREBASE_CONFIG;
+    let coachPin = INITIAL_COACH_PIN;
+    let isCoachUnlocked = false;
+    let currentView = 'overview'; // 'overview' | 'play' | 'coach'
+
+    let scenarios = [];
+    let overviewFilter = 'ALL';
+    let hasInitialSnapshot = false;
+
+    // Coach editor state
+    let editingScenario = null;
+    let currentPhaseIdx = 0;
+    let editMode = 'start'; // 'start' | 'end0' | 'end1'
+    let snapToGrid = true;
+    let hasUnsavedChanges = false;
+    let dragTarget = null;
+    let editorAnim = { active: false, startTime: 0, choiceIdx: 0 };
+
+    // Player gameplay state
+    let playState = {
+        active: false,
+        scen: null,
+        phaseIdx: 0,
+        status: 'IDLE', // WAITING | ANIMATING | RESULT
+        snapshot: null,
+        targetSnapshot: null,
+        isCorrect: false,
+        feedback: '',
+        animStart: 0,
+        particles: [],
+        rafId: null
+    };
+
+    // Coach preview modal state
+    let simState = {
+        open: false,
+        scen: null,
+        phaseIdx: 0,
+        status: 'IDLE',
+        snapshot: null,
+        targetSnapshot: null,
+        isCorrect: false,
+        feedback: '',
+        animStart: 0,
+        particles: [],
+        rafId: null
+    };
+
+    let confirmActionPrimary = null;
+    let confirmActionSecondary = null;
+    let toastTimer = null;
+
+    // Canvas contexts
+    const editorCanvas = document.getElementById('editorCanvas');
+    const editorCtx = editorCanvas.getContext('2d');
+    const playCanvas = document.getElementById('playCanvas');
+    const playCtx = playCanvas.getContext('2d');
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+
+    function setupHiDPICanvas(canvas, ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_W * dpr;
+        canvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    setupHiDPICanvas(editorCanvas, editorCtx);
+    setupHiDPICanvas(playCanvas, playCtx);
+    setupHiDPICanvas(simCanvas, simCtx);
+
+    // =========================================================================
+    // UI FEEDBACK & PERSISTENCE LAYER (FIRESTORE + GITHUB HTML EXPORT)
+    // =========================================================================
+    function showToast(msg, icon = '✅') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        document.getElementById('toast-icon').textContent = icon;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function setSyncStatus(label, isOnline) {
+        const textEl = document.getElementById('cloud-sync-text');
+        const dotEl = document.getElementById('cloud-sync-dot');
+        if (textEl) textEl.textContent = label;
+        if (dotEl) {
+            dotEl.className = isOnline
+                ? 'w-2 h-2 rounded-full bg-emerald-400'
+                : 'w-2 h-2 rounded-full bg-amber-400';
+        }
+    }
+
+    function updateUnsavedBadge() {
+        const badge = document.getElementById('unsaved-badge');
+        if (badge) badge.classList.toggle('hidden', !hasUnsavedChanges);
+    }
+
+    function markUnsaved() {
+        hasUnsavedChanges = true;
+        updateUnsavedBadge();
+    }
+
     async function seedDefaultScenarios() {
-        if (!db || !currentUser || isSeedingDefaults) return;
-        isSeedingDefaults = true;
-        try {
-            const defaults = getDefaultScenarios();
-            for (const s of defaults) {
-                const clean = normalizeScenario(s, s.docId);
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'scenarios', clean.docId), clean);
+        const defaults = [
+            getTemplate8v8(),
+            getTemplate8v8HighPress(),
+            getTemplate5v5()
+        ];
+        scenarios = defaults.map(s => normalizeScenario(s, s.docId));
+        if (db && currentUser) {
+            for (const s of scenarios) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'scenarios', s.docId), s);
             }
-        } catch (err) {
-            console.error('Fejl ved oprettelse af standardscenarier:', err);
-        } finally {
-            isSeedingDefaults = false;
+        }
+        if (currentView === 'overview') renderOverviewGrid();
+        if (currentView === 'coach' && scenarios[0]) {
+            loadScenarioIntoCoachEditor(scenarios[0]);
         }
     }
 
     async function saveScenarioToCloud(scenObj) {
         const clean = normalizeScenario(scenObj, scenObj.docId);
-        // Update local memory immediately for instant responsiveness
         const existingIdx = scenarios.findIndex(s => s.docId === clean.docId);
         if (existingIdx >= 0) {
             scenarios[existingIdx] = clean;
@@ -2074,6 +2143,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         }
         hasUnsavedChanges = false;
         updateUnsavedBadge();
+        return !!(db && currentUser);
     }
 
     async function deleteScenarioFromCloud(docId) {
@@ -2092,32 +2162,41 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         }
     }
 
-    async function initBackend() {
+    async function initBackend(overrideConfig = null) {
         try {
-            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                scenarios = getDefaultScenarios();
-                hasInitialSnapshot = true;
-                setSyncStatus('Lokal tilstand', true);
-                renderOverviewGrid();
-                return;
+            if (overrideConfig) {
+                activeCustomFirebaseConfig = overrideConfig;
             }
 
-            const firebaseConfig = JSON.parse(__firebase_config);
-            const app = initializeApp(firebaseConfig);
+            const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? __firebase_config
+                : activeCustomFirebaseConfig;
+
+            if (!rawConfig) {
+                if (scenarios.length === 0) {
+                    scenarios = getDefaultScenarios();
+                }
+                hasInitialSnapshot = true;
+                setSyncStatus('GitHub/Fil-tilstand', false);
+                if (currentView === 'overview') renderOverviewGrid();
+                return false;
+            }
+
+            const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+            const appName = overrideConfig ? `custom_${Date.now()}` : undefined;
+            const app = appName ? initializeApp(firebaseConfig, appName) : initializeApp(firebaseConfig);
             const auth = getAuth(app);
             db = getFirestore(app);
 
-            // RULE 3: Authenticate FIRST before any Firestore query
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            if (!overrideConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                 await signInWithCustomToken(auth, __initial_auth_token);
             } else {
                 await signInAnonymously(auth);
             }
 
             currentUser = auth.currentUser;
-            if (!currentUser) return;
+            if (!currentUser) return false;
 
-            // RULE 1 & RULE 2: Simple collection query on strict public path, sort in memory
             const scenariosCol = collection(db, 'artifacts', appId, 'public', 'data', 'scenarios');
             onSnapshot(
                 scenariosCol,
@@ -2134,7 +2213,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                     });
                     loaded.sort((a, b) => a.id - b.id);
                     scenarios = loaded;
-                    setSyncStatus('Synkroniseret ✓', true);
+                    setSyncStatus('Sky-database aktiv ✓', true);
 
                     if (currentView === 'overview') {
                         renderOverviewGrid();
@@ -2144,7 +2223,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 },
                 (error) => {
                     console.error('Firestore scenarios listener fejl:', error);
-                    setSyncStatus('Offline-tilstand', false);
+                    setSyncStatus('Database-fejl (tjek regler)', false);
                     if (scenarios.length === 0) {
                         scenarios = getDefaultScenarios();
                         renderOverviewGrid();
@@ -2152,7 +2231,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                 }
             );
 
-            // Listen to Coach PIN config
             const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'coach_settings', 'config');
             onSnapshot(
                 configDoc,
@@ -2165,17 +2243,107 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
                     console.error('Firestore coach_settings fejl:', err);
                 }
             );
+            return true;
         } catch (err) {
             console.error('Init fejl:', err);
-            scenarios = getDefaultScenarios();
-            setSyncStatus('Klar', true);
-            renderOverviewGrid();
+            db = null;
+            currentUser = null;
+            if (scenarios.length === 0) scenarios = getDefaultScenarios();
+            setSyncStatus('GitHub/Fil-tilstand', false);
+            if (currentView === 'overview') renderOverviewGrid();
+            throw err;
         }
+    }
+
+    // =========================================================================
+    // SELF-CONTAINED HTML EXPORT FOR GITHUB PAGES
+    // =========================================================================
+    function downloadSelfContainedHtml() {
+        if (editingScenario) {
+            const cleanCurrent = normalizeScenario(editingScenario, editingScenario.docId);
+            const idx = scenarios.findIndex(s => s.docId === cleanCurrent.docId);
+            if (idx >= 0) scenarios[idx] = cleanCurrent;
+            else scenarios.push(cleanCurrent);
+            scenarios.sort((a, b) => a.id - b.id);
+            hasUnsavedChanges = false;
+            updateUnsavedBadge();
+        }
+
+        const cleanList = scenarios.map(s => normalizeScenario(s, s.docId));
+
+        const docClone = document.documentElement.cloneNode(true);
+        const setHidden = (sel, hide) => {
+            const el = docClone.querySelector(sel);
+            if (!el) return;
+            el.classList.toggle('hidden', hide);
+            if (sel.startsWith('#view-')) {
+                el.classList.toggle('flex', !hide);
+            }
+        };
+
+        setHidden('#view-overview', false);
+        setHidden('#view-play', true);
+        setHidden('#view-coach', true);
+        setHidden('#modal-pin', true);
+        setHidden('#modal-change-pin', true);
+        setHidden('#modal-confirm', true);
+        setHidden('#modal-test', true);
+        setHidden('#modal-import', true);
+        setHidden('#modal-cloud-setup', true);
+
+        const gridEl = docClone.querySelector('#scenarios-grid');
+        if (gridEl) {
+            gridEl.innerHTML = '';
+            gridEl.classList.add('hidden');
+            gridEl.classList.remove('grid');
+        }
+        const loadingEl = docClone.querySelector('#overview-loading');
+        if (loadingEl) loadingEl.classList.remove('hidden');
+
+        const toastEl = docClone.querySelector('#toast');
+        if (toastEl) toastEl.classList.remove('show');
+
+        const scripts = docClone.querySelectorAll('script[type="module"]');
+        const safeJson = (val) => JSON.stringify(val, null, 4).replace(/<\//g, '<\\/');
+        const replacementBlock = [
+            '// === EMBEDDED_DATA_START ===',
+            `    const CUSTOM_FIREBASE_CONFIG = ${safeJson(activeCustomFirebaseConfig || null)};`,
+            `    const INITIAL_COACH_PIN = ${safeJson(coachPin)};`,
+            `    const EMBEDDED_SCENARIOS = ${safeJson(cleanList)};`,
+            '    // === EMBEDDED_DATA_END ==='
+        ].join('\n');
+
+        scripts.forEach(sc => {
+            if (sc.textContent.includes('// === EMBEDDED_DATA_START ===')) {
+                sc.textContent = sc.textContent.replace(
+                    /\/\/ === EMBEDDED_DATA_START ===[\s\S]*?\/\/ === EMBEDDED_DATA_END ===/,
+                    () => replacementBlock
+                );
+            }
+        });
+
+        const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('index.html downloadet med alle scenarier!', '⬇️');
     }
 
     // =========================================================================
     // SHARED 8v8 PITCH & ENTITY RENDERING
     // =========================================================================
+    function getScenarioFormatLabel(scen) {
+        const start = scen && scen.phases && scen.phases[0] && scen.phases[0].start;
+        if (!start) return '8v8';
+        return `${start.attack.length}v${start.defense.length}`;
+    }
+
     function drawField(ctx, showGrid = false) {
         for (let i = 0; i < LOGICAL_H; i += 40) {
             ctx.fillStyle = (i / 40) % 2 === 0 ? '#4ade80' : '#22c55e';
@@ -2187,51 +2355,62 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
             ctx.lineWidth = 1;
             ctx.beginPath();
             for (let x = 20; x < LOGICAL_W; x += 20) {
-                ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H);
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, LOGICAL_H);
             }
             for (let y = 20; y < LOGICAL_H; y += 20) {
-                ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y);
+                ctx.moveTo(0, y);
+                ctx.lineTo(LOGICAL_W, y);
             }
             ctx.stroke();
         }
 
-        // Pitch boundary lines
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(14, 15, LOGICAL_W - 28, LOGICAL_H - 30);
+        // Pitch outer markings
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(12, 12, LOGICAL_W - 24, LOGICAL_H - 24);
 
-        // Penalty box & goal area
+        // Halfway line & center circle
         ctx.beginPath();
-        ctx.rect(75, 15, 250, 120);
-        ctx.rect(125, 15, 150, 42);
+        ctx.moveTo(12, 340);
+        ctx.lineTo(LOGICAL_W - 12, 340);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(LOGICAL_W / 2, 340, 48, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Top penalty area & 6-yard box
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.rect(75, 12, 250, 115);
+        ctx.rect(130, 12, 140, 40);
         ctx.stroke();
 
         // Penalty spot & arc
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(200, 95, 3, 0, Math.PI * 2);
+        ctx.arc(200, 92, 3, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(200, 95, 45, 0.35 * Math.PI, 0.65 * Math.PI);
+        ctx.arc(200, 92, 38, 0.22 * Math.PI, 0.78 * Math.PI);
         ctx.stroke();
 
-        // Center circle arc at bottom halfway line
-        ctx.beginPath();
-        ctx.arc(200, LOGICAL_H - 15, 52, Math.PI, Math.PI * 2);
-        ctx.stroke();
-
-        // Goal & grey net grid
+        // Top Goal & net
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(150, 1, 100, 14);
+        ctx.fillRect(150, 0, 100, 14);
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let i = 150; i <= 250; i += 10) {
-            ctx.moveTo(i, 1); ctx.lineTo(i, 15);
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i, 14);
         }
-        for (let i = 1; i <= 15; i += 5) {
-            ctx.moveTo(150, i); ctx.lineTo(250, i);
+        for (let i = 0; i <= 14; i += 5) {
+            ctx.moveTo(150, i);
+            ctx.lineTo(250, i);
         }
         ctx.stroke();
     }
@@ -2244,16 +2423,18 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         if (isControlled && alpha === 1) {
             const pulse = pulseAura ? Math.sin(Date.now() / 150) * 2 : 0;
             ctx.beginPath();
-            ctx.arc(x, y, size + 5.5 + pulse, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
+            ctx.arc(x, y, size + 6 + pulse, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.68)';
             ctx.fill();
         }
 
+        // Shadow
         ctx.beginPath();
         ctx.arc(x, y + 3.5, size, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.fill();
 
+        // Circle
         ctx.beginPath();
         ctx.arc(x, y, size, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -2262,6 +2443,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         ctx.lineWidth = 2;
         ctx.stroke();
 
+        // Label
         ctx.fillStyle = '#ffffff';
         ctx.font = text.length > 1 ? 'bold 9.5px Inter, sans-serif' : 'bold 11.5px Inter, sans-serif';
         ctx.textAlign = 'center';
@@ -2289,7 +2471,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
         ctx.fillStyle = '#000000';
         ctx.beginPath();
-        ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     }
@@ -2307,7 +2489,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         ctx.fill();
         ctx.setLineDash([]);
 
-        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.font = 'bold 13px Inter, sans-serif';
         const label = z.id || '?';
         const w = ctx.measureText(label).width;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
@@ -2340,7 +2522,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         ctx.stroke();
 
         ctx.setLineDash([]);
-        const headLen = 8.5;
+        const headLen = 8;
         ctx.beginPath();
         ctx.moveTo(endX, endY);
         ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
@@ -2379,13 +2561,36 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         drawBall(ctx, snap.ball.x, snap.ball.y, alpha);
     }
 
+    function getCanvasCoords(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+        };
+    }
+
     // =========================================================================
-    // VIEW SWITCHING (OVERVIEW vs PLAY vs COACH)
+    // VIEW SWITCHING & NAVIGATION
     // =========================================================================
     function switchView(targetView) {
         currentView = targetView;
 
-        // Stop play loop when leaving play view
+        const viewOverview = document.getElementById('view-overview');
+        const viewPlay = document.getElementById('view-play');
+        const viewCoach = document.getElementById('view-coach');
+
+        viewOverview.classList.toggle('hidden', targetView !== 'overview');
+        viewOverview.classList.toggle('flex', targetView === 'overview');
+
+        viewPlay.classList.toggle('hidden', targetView !== 'play');
+        viewPlay.classList.toggle('flex', targetView === 'play');
+
+        viewCoach.classList.toggle('hidden', targetView !== 'coach');
+        viewCoach.classList.toggle('flex', targetView === 'coach');
+
+        // Stop active gameplay loop when leaving play view
         if (targetView !== 'play') {
             playState.active = false;
             if (playState.rafId) {
@@ -2394,54 +2599,31 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
             }
         }
 
-        document.getElementById('view-overview').classList.toggle('hidden', targetView !== 'overview');
-        document.getElementById('view-overview').classList.toggle('flex', targetView === 'overview');
-
-        document.getElementById('view-play').classList.toggle('hidden', targetView !== 'play');
-        document.getElementById('view-play').classList.toggle('flex', targetView === 'play');
-
-        document.getElementById('view-coach').classList.toggle('hidden', targetView !== 'coach');
-        document.getElementById('view-coach').classList.toggle('flex', targetView === 'coach');
-
-        // Header pill & buttons
-        const pill = document.getElementById('header-mode-pill');
-        const btnBack = document.getElementById('btn-back-to-overview');
-        const coachActions = document.getElementById('coach-header-actions');
+        // Update header pill & buttons
+        const modePill = document.getElementById('header-mode-pill');
+        const btnBackOverview = document.getElementById('btn-back-to-overview');
+        const coachHeaderActions = document.getElementById('coach-header-actions');
+        const footerCoachIcon = document.getElementById('footer-coach-icon');
+        const footerCoachLabel = document.getElementById('footer-coach-label');
 
         if (targetView === 'coach') {
-            pill.textContent = 'Coach Mode';
-            pill.className = 'text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
-            btnBack.classList.add('hidden');
-            btnBack.classList.remove('flex');
-            coachActions.classList.remove('hidden');
-            coachActions.classList.add('flex');
+            modePill.textContent = 'Coach Mode';
+            modePill.className = 'text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40';
+            btnBackOverview.classList.add('hidden');
+            btnBackOverview.classList.remove('flex');
+            coachHeaderActions.classList.remove('hidden');
+            coachHeaderActions.classList.add('flex');
+            footerCoachIcon.textContent = '🔓';
+            footerCoachLabel.textContent = 'Coach Mode aktiv (Skift til Spiller-tilstand)';
         } else {
-            pill.textContent = 'Spiller-tilstand';
-            pill.className = 'text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-            coachActions.classList.add('hidden');
-            coachActions.classList.remove('flex');
-
-            if (targetView === 'play') {
-                btnBack.classList.remove('hidden');
-                btnBack.classList.add('flex');
-            } else {
-                btnBack.classList.add('hidden');
-                btnBack.classList.remove('flex');
-            }
-        }
-
-        // Update footer button appearance
-        const footerIcon = document.getElementById('footer-coach-icon');
-        const footerLabel = document.getElementById('footer-coach-label');
-        if (targetView === 'coach') {
-            footerIcon.textContent = '🔓';
-            footerLabel.textContent = 'Coach Mode Aktiv (Tilbage til Spiller-visning)';
-        } else if (isCoachUnlocked) {
-            footerIcon.textContent = '🔓';
-            footerLabel.textContent = 'Åbn Coach Mode';
-        } else {
-            footerIcon.textContent = '🔒';
-            footerLabel.textContent = 'Coach Mode (Redigér scenarier)';
+            modePill.textContent = 'Spiller-tilstand';
+            modePill.className = 'text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            coachHeaderActions.classList.add('hidden');
+            coachHeaderActions.classList.remove('flex');
+            btnBackOverview.classList.toggle('hidden', targetView !== 'play');
+            btnBackOverview.classList.toggle('flex', targetView === 'play');
+            footerCoachIcon.textContent = isCoachUnlocked ? '🔓' : '🔒';
+            footerCoachLabel.textContent = 'Coach Mode (Redigér scenarier)';
         }
 
         if (targetView === 'overview') {
@@ -2452,101 +2634,97 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     // =========================================================================
     // VIEW 1: PLAYER OVERVIEW GRID & THUMBNAILS
     // =========================================================================
+    function renderThumbnailCanvas(canvas, scen) {
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_W * dpr;
+        canvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        drawField(ctx, false);
+        const firstPhase = scen.phases && scen.phases[0];
+        if (firstPhase && firstPhase.start) {
+            renderSnapshot(ctx, firstPhase.start, firstPhase.actor, true, { alpha: 1, pulseAura: false });
+        }
+    }
+
     function renderOverviewGrid() {
-        document.getElementById('overview-loading').classList.add('hidden');
-        const grid = document.getElementById('scenarios-grid');
-        grid.classList.remove('hidden');
-        grid.classList.add('grid');
+        const loadingEl = document.getElementById('overview-loading');
+        const gridEl = document.getElementById('scenarios-grid');
+        const countAllEl = document.getElementById('count-all');
 
-        document.getElementById('count-all').textContent = scenarios.length;
+        if (loadingEl) loadingEl.classList.add('hidden');
+        if (!gridEl) return;
 
-        // Update filter pill styles
-        document.querySelectorAll('.filter-pill').forEach(btn => {
-            const active = btn.dataset.filter === overviewFilter;
-            btn.className = active
-                ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900 text-white shadow-sm cursor-pointer'
-                : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer';
-        });
+        countAllEl.textContent = scenarios.length;
 
-        const filtered = scenarios.filter(s => {
-            const fmt = getScenarioFormatLabel(s);
+        const filtered = scenarios.filter(scen => {
+            const fmt = getScenarioFormatLabel(scen);
             if (overviewFilter === 'ALL') return true;
             if (overviewFilter === '8v8') return fmt === '8v8';
             if (overviewFilter === '5v5') return fmt === '5v5';
-            return fmt !== '8v8' && fmt !== '5v5';
+            if (overviewFilter === 'SMALL') return fmt !== '8v8' && fmt !== '5v5';
+            return true;
         });
 
-        grid.innerHTML = '';
+        gridEl.innerHTML = '';
+        gridEl.classList.remove('hidden');
+        gridEl.classList.add('grid');
 
         if (filtered.length === 0) {
-            grid.innerHTML = `
-                <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200 shadow-sm">
-                    <div class="text-4xl mb-2">📋</div>
+            gridEl.innerHTML = `
+                <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm">
+                    <p class="text-3xl mb-2">⚽</p>
                     <h3 class="text-base font-extrabold text-slate-800">Ingen scenarier i denne kategori</h3>
-                    <p class="text-xs text-slate-500 mt-1">Vælg "Alle" eller gå i Coach Mode i bunden for at oprette et nyt scenarie.</p>
+                    <p class="text-xs text-slate-500 mt-1">Vælg "Alle" øverst eller opret et nyt scenarie i Coach Mode.</p>
                 </div>
             `;
             return;
         }
 
-        filtered.forEach((scen) => {
+        filtered.forEach(scen => {
             const fmt = getScenarioFormatLabel(scen);
-            const phaseCount = scen.phases.length;
-            const isCompleted = completedDocIds.has(scen.docId);
-            const firstInstruction = scen.phases[0]?.instruction || '';
+            const stepsCount = scen.phases ? scen.phases.length : 1;
+            const firstInstr = (scen.phases && scen.phases[0] && scen.phases[0].instruction) || '';
 
             const card = document.createElement('article');
-            card.className = 'bg-white rounded-3xl shadow-sm hover:shadow-xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 cursor-pointer group';
+            card.className = 'bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer group';
 
             card.innerHTML = `
-                <div class="relative bg-emerald-500 aspect-[400/290] overflow-hidden border-b border-slate-200">
-                    <canvas class="thumb-canvas w-full h-full block"></canvas>
+                <div class="relative w-full aspect-[400/330] bg-emerald-400 overflow-hidden border-b border-slate-100">
+                    <canvas class="thumb-canvas w-full h-full object-cover object-top block"></canvas>
                     <div class="absolute top-3 left-3 flex items-center gap-1.5">
                         <span class="px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-xs font-extrabold backdrop-blur-sm shadow">
                             ${fmt}
                         </span>
                         <span class="px-2.5 py-1 rounded-full bg-white/90 text-slate-800 text-xs font-bold backdrop-blur-sm shadow">
-                            ${phaseCount} trin
+                            ${stepsCount} trin
                         </span>
                     </div>
-                    ${isCompleted ? `
-                        <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shadow">
-                            Gennemført 🏆
-                        </div>
-                    ` : ''}
                 </div>
                 <div class="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">
-                            Scenarie #${scen.id}
-                        </div>
-                        <h3 class="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-blue-600 transition">
+                        <h3 class="text-lg font-black text-slate-900 group-hover:text-blue-600 transition leading-snug">
                             ${escapeHtml(scen.title)}
                         </h3>
                         <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
-                            ${escapeHtml(firstInstruction)}
+                            ${escapeHtml(firstInstr)}
                         </p>
                     </div>
-                    <button type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-900 group-hover:bg-blue-600 text-white text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-                        <span>Spil scenarie</span>
-                        <span>▶️</span>
-                    </button>
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400">Scenarie #${scen.id}</span>
+                        <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition">
+                            Spil scenarie →
+                        </span>
+                    </div>
                 </div>
             `;
 
-            // Draw mini pitch preview onto thumbnail canvas
             const thumbCanvas = card.querySelector('.thumb-canvas');
-            const tCtx = thumbCanvas.getContext('2d');
-            thumbCanvas.width = LOGICAL_W;
-            thumbCanvas.height = 290;
-            drawField(tCtx, false);
-            const firstPhase = scen.phases[0];
-            if (firstPhase && firstPhase.start) {
-                renderSnapshot(tCtx, firstPhase.start, firstPhase.actor, true, { alpha: 1, pulseAura: false });
-            }
+            renderThumbnailCanvas(thumbCanvas, scen);
 
             card.addEventListener('click', () => startPlayerScenario(scen));
-            grid.appendChild(card);
+            gridEl.appendChild(card);
         });
     }
 
@@ -2561,6 +2739,12 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     document.querySelectorAll('.filter-pill').forEach(btn => {
         btn.addEventListener('click', () => {
             overviewFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-pill').forEach(p => {
+                const active = p.dataset.filter === overviewFilter;
+                p.className = active
+                    ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900 text-white shadow-sm cursor-pointer'
+                    : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer';
+            });
             renderOverviewGrid();
         });
     });
@@ -2569,15 +2753,16 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     // VIEW 2: PLAYER ACTIVE GAMEPLAY
     // =========================================================================
     function startPlayerScenario(scen) {
-        playState.scen = deepClone(scen);
+        setupHiDPICanvas(playCanvas, playCtx);
+        playState.scen = normalizeScenario(scen, scen.docId);
         playState.phaseIdx = 0;
         playState.active = true;
 
         const fmt = getScenarioFormatLabel(playState.scen);
-        const atkCount = playState.scen.phases[0]?.start?.attack?.length || 8;
+        const atkLen = playState.scen.phases[0].start.attack.length;
         document.getElementById('play-team-badge').textContent = fmt;
         document.getElementById('play-scen-title').textContent = playState.scen.title;
-        document.getElementById('play-legend-atk').textContent = atkCount === 1 ? '1' : `1–${atkCount}`;
+        document.getElementById('play-legend-atk').textContent = atkLen === 1 ? '1' : `1–${atkLen}`;
 
         switchView('play');
         initPlayPhase();
@@ -2587,13 +2772,14 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     }
 
     function initPlayPhase() {
+        const total = playState.scen.phases.length;
         const ph = playState.scen.phases[playState.phaseIdx];
         playState.snapshot = deepClone(ph.start);
         playState.status = 'WAITING';
         playState.animStart = 0;
         playState.particles = [];
 
-        document.getElementById('play-step-label').textContent = `Trin ${playState.phaseIdx + 1} af ${playState.scen.phases.length}`;
+        document.getElementById('play-step-label').textContent = `Trin ${playState.phaseIdx + 1} af ${total}`;
         document.getElementById('play-banner-text').textContent = ph.instruction;
         document.getElementById('play-banner').classList.add('active');
         document.getElementById('play-result-screen').classList.remove('active');
@@ -2629,7 +2815,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
 
         const isLast = playState.phaseIdx === playState.scen.phases.length - 1;
         if (playState.isCorrect && isLast) {
-            completedDocIds.add(playState.scen.docId);
             const cols = ['#fde047', '#3b82f6', '#ef4444', '#10b981'];
             playState.particles = Array.from({ length: 85 }, () => ({
                 x: 200 + (Math.random() - 0.5) * 60,
@@ -2651,12 +2836,11 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         const btnHomeAfter = document.getElementById('play-btn-home-after');
 
         text.textContent = playState.feedback;
-
         if (playState.isCorrect) {
             icon.textContent = isLast ? '⚽🏆' : '✅';
             title.textContent = isLast ? 'Mål! Perfekt Angreb!' : `Trin ${playState.phaseIdx + 1} Klaret!`;
             title.style.color = '#15803d';
-            btnNext.textContent = isLast ? 'Spil scenariet igen' : 'Næste Trin →';
+            btnNext.textContent = isLast ? 'Spil scenariet igen' : 'Næste Trin';
             btnNext.className = 'sim-btn sim-btn-primary';
             btnHomeAfter.classList.toggle('hidden', !isLast);
         } else {
@@ -2667,12 +2851,11 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
             btnNext.className = 'sim-btn sim-btn-action';
             btnHomeAfter.classList.add('hidden');
         }
-
         document.getElementById('play-result-screen').classList.add('active');
     }
 
     function renderPlayLoop(timestamp) {
-        if (!playState.active || currentView !== 'play') return;
+        if (!playState.active) return;
         const ph = playState.scen.phases[playState.phaseIdx];
 
         if (playState.status === 'ANIMATING') {
@@ -2708,16 +2891,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         playState.rafId = requestAnimationFrame(renderPlayLoop);
     }
 
-    function getCanvasCoords(canvas, evt) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-        return {
-            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
-            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
-        };
-    }
-
     document.getElementById('play-btn-opt-0').addEventListener('click', () => {
         const ph = playState.scen.phases[playState.phaseIdx];
         if (ph.type === 'action') handlePlayChoice(ph.options[0]);
@@ -2733,14 +2906,17 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         if (ph.type !== 'zone') return;
         const pt = getCanvasCoords(playCanvas, e);
         for (const z of ph.zones) {
-            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 16) {
+            if (dist(pt, { x: z.x, y: z.y }) <= z.r + 15) {
                 handlePlayChoice(z);
                 break;
             }
         }
     }
     playCanvas.addEventListener('mousedown', onPlayCanvasClick);
-    playCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPlayCanvasClick(e); }, { passive: false });
+    playCanvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        onPlayCanvasClick(e);
+    }, { passive: false });
 
     document.getElementById('play-btn-next').addEventListener('click', () => {
         if (playState.isCorrect) {
@@ -2757,25 +2933,26 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     document.getElementById('btn-back-to-overview').addEventListener('click', () => switchView('overview'));
     document.getElementById('btn-logo-home').addEventListener('click', () => {
         if (currentView === 'coach') {
-            requestExitCoachMode();
+            attemptExitCoachMode();
         } else {
             switchView('overview');
         }
     });
 
     // =========================================================================
-    // COACH PIN PROTECTION & ENTRY / EXIT FLOW
+    // COACH MODE PIN AUTHENTICATION & CRUD MANAGEMENT
     // =========================================================================
     const modalPin = document.getElementById('modal-pin');
     const pinInput = document.getElementById('input-pin-code');
     const pinError = document.getElementById('pin-error-msg');
+    const pinDialog = document.getElementById('pin-dialog');
 
     function openPinModal() {
         pinInput.value = '';
         pinError.classList.add('hidden');
         modalPin.classList.remove('hidden');
         modalPin.classList.add('flex');
-        setTimeout(() => pinInput.focus(), 60);
+        setTimeout(() => pinInput.focus(), 50);
     }
 
     function closePinModal() {
@@ -2783,31 +2960,25 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         modalPin.classList.remove('flex');
     }
 
-    function submitPin() {
-        if (pinInput.value.trim() === coachPin) {
+    function verifyPin() {
+        const entered = pinInput.value.trim();
+        if (entered === coachPin) {
             isCoachUnlocked = true;
             closePinModal();
             enterCoachMode();
             showToast('Coach Mode låst op!', '🔓');
         } else {
             pinError.classList.remove('hidden');
-            const dlg = document.getElementById('pin-dialog');
-            dlg.classList.remove('animate-shake');
-            void dlg.offsetWidth;
-            dlg.classList.add('animate-shake');
+            pinDialog.classList.remove('animate-shake');
+            void pinDialog.offsetWidth;
+            pinDialog.classList.add('animate-shake');
             pinInput.select();
         }
     }
 
-    document.getElementById('btn-pin-submit').addEventListener('click', submitPin);
-    document.getElementById('btn-pin-cancel').addEventListener('click', closePinModal);
-    pinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') submitPin();
-    });
-
     document.getElementById('btn-footer-coach').addEventListener('click', () => {
         if (currentView === 'coach') {
-            requestExitCoachMode();
+            attemptExitCoachMode();
         } else if (isCoachUnlocked) {
             enterCoachMode();
         } else {
@@ -2815,70 +2986,94 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         }
     });
 
+    document.getElementById('btn-pin-cancel').addEventListener('click', closePinModal);
+    document.getElementById('btn-pin-submit').addEventListener('click', verifyPin);
+    pinInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyPin();
+        if (e.key === 'Escape') closePinModal();
+    });
+
+    function openConfirmModal(opts) {
+        document.getElementById('confirm-icon').textContent = opts.icon || '⚠️';
+        document.getElementById('confirm-title').textContent = opts.title || 'Er du sikker?';
+        document.getElementById('confirm-message').textContent = opts.message || '';
+
+        const btnPri = document.getElementById('btn-confirm-primary');
+        btnPri.textContent = opts.primaryText || 'Bekræft';
+        btnPri.className = `w-full py-2.5 px-4 rounded-xl text-white text-sm font-extrabold shadow cursor-pointer ${opts.primaryColor || 'bg-red-600 hover:bg-red-700'}`;
+        confirmActionPrimary = opts.onPrimary || null;
+
+        const btnSec = document.getElementById('btn-confirm-secondary');
+        if (opts.secondaryText) {
+            btnSec.textContent = opts.secondaryText;
+            btnSec.classList.remove('hidden');
+            confirmActionSecondary = opts.onSecondary || null;
+        } else {
+            btnSec.classList.add('hidden');
+            confirmActionSecondary = null;
+        }
+
+        const m = document.getElementById('modal-confirm');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+        const m = document.getElementById('modal-confirm');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+
+    document.getElementById('btn-confirm-primary').addEventListener('click', async () => {
+        closeConfirmModal();
+        if (confirmActionPrimary) await confirmActionPrimary();
+    });
+    document.getElementById('btn-confirm-secondary').addEventListener('click', async () => {
+        closeConfirmModal();
+        if (confirmActionSecondary) await confirmActionSecondary();
+    });
+    document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+
     function enterCoachMode() {
         if (scenarios.length === 0) {
             scenarios = getDefaultScenarios();
         }
-        const target = scenarios.find(s => s.docId === activeCoachDocId) || scenarios[0];
-        loadScenarioIntoCoachEditor(target);
+        if (!editingScenario || !scenarios.some(s => s.docId === editingScenario.docId)) {
+            loadScenarioIntoCoachEditor(scenarios[0]);
+        } else {
+            populateCoachScenarioDropdown();
+            syncCoachUI();
+        }
         switchView('coach');
     }
 
-    function requestExitCoachMode() {
-        if (!hasUnsavedChanges) {
+    function attemptExitCoachMode() {
+        if (hasUnsavedChanges && editingScenario) {
+            openConfirmModal({
+                icon: '💾',
+                title: 'Du har ikke-gemte ændringer',
+                message: 'Vil du gemme dine ændringer inden du går tilbage til Spiller-tilstand?',
+                primaryText: 'Gem & afslut Coach Mode',
+                primaryColor: 'bg-emerald-600 hover:bg-emerald-700',
+                onPrimary: async () => {
+                    await saveScenarioToCloud(editingScenario);
+                    switchView('overview');
+                },
+                secondaryText: 'Kassér ændringer',
+                onSecondary: () => {
+                    hasUnsavedChanges = false;
+                    updateUnsavedBadge();
+                    switchView('overview');
+                }
+            });
+        } else {
             switchView('overview');
-            return;
         }
-        openConfirmModal({
-            icon: '💾',
-            title: 'Du har ugemte ændringer',
-            message: 'Vil du gemme dine ændringer i dette scenarie, før du går tilbage til spiller-visningen?',
-            primaryText: 'Gem & afslut Coach Mode',
-            primaryColor: 'bg-emerald-600 hover:bg-emerald-700',
-            onPrimary: async () => {
-                await saveScenarioToCloud(editingScenario);
-                showToast('Ændringer gemt!');
-                switchView('overview');
-            },
-            secondaryText: 'Kassér ændringer',
-            onSecondary: () => {
-                hasUnsavedChanges = false;
-                updateUnsavedBadge();
-                switchView('overview');
-            }
-        });
     }
 
-    document.getElementById('btn-exit-coach').addEventListener('click', requestExitCoachMode);
-
-    // =========================================================================
-    // COACH EDITOR: SCENARIO CRUD, DROPDOWN & SAVE
-    // =========================================================================
-    function markUnsaved() {
-        hasUnsavedChanges = true;
-        updateUnsavedBadge();
-    }
-
-    function updateUnsavedBadge() {
-        const badge = document.getElementById('unsaved-badge');
-        badge.classList.toggle('hidden', !hasUnsavedChanges);
-    }
-
-    function populateCoachScenarioDropdown() {
-        const select = document.getElementById('coach-scenario-select');
-        select.innerHTML = '';
-        scenarios.forEach(s => {
-            const opt = document.createElement('option');
-            opt.value = s.docId;
-            const fmt = getScenarioFormatLabel(s);
-            opt.textContent = `#${s.id} • ${s.title} (${fmt}, ${s.phases.length} trin)`;
-            if (s.docId === activeCoachDocId) opt.selected = true;
-            select.appendChild(opt);
-        });
-    }
+    document.getElementById('btn-exit-coach').addEventListener('click', attemptExitCoachMode);
 
     function loadScenarioIntoCoachEditor(scen) {
-        activeCoachDocId = scen.docId;
         editingScenario = deepClone(scen);
         currentPhaseIdx = 0;
         editMode = 'start';
@@ -2889,32 +3084,46 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         syncCoachUI();
     }
 
-    document.getElementById('coach-scenario-select').addEventListener('change', (e) => {
-        const nextDocId = e.target.value;
-        const nextScen = scenarios.find(s => s.docId === nextDocId);
-        if (!nextScen) return;
-
-        if (!hasUnsavedChanges) {
-            loadScenarioIntoCoachEditor(nextScen);
-            return;
-        }
-
-        openConfirmModal({
-            icon: '💾',
-            title: 'Gem nuværende scenarie først?',
-            message: 'Du har foretaget ændringer i det aktive scenarie. Vil du gemme dem, før du skifter?',
-            primaryText: 'Gem & skift',
-            primaryColor: 'bg-emerald-600 hover:bg-emerald-700',
-            onPrimary: async () => {
-                await saveScenarioToCloud(editingScenario);
-                showToast('Scenarie gemt!');
-                loadScenarioIntoCoachEditor(nextScen);
-            },
-            secondaryText: 'Skift uden at gemme',
-            onSecondary: () => {
-                loadScenarioIntoCoachEditor(nextScen);
+    function populateCoachScenarioDropdown() {
+        const select = document.getElementById('coach-scenario-select');
+        if (!select) return;
+        select.innerHTML = '';
+        scenarios.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.docId;
+            opt.textContent = `#${s.id} – ${s.title} (${getScenarioFormatLabel(s)})`;
+            if (editingScenario && s.docId === editingScenario.docId) {
+                opt.selected = true;
             }
+            select.appendChild(opt);
         });
+    }
+
+    document.getElementById('coach-scenario-select').addEventListener('change', (e) => {
+        const selectedDocId = e.target.value;
+        const target = scenarios.find(s => s.docId === selectedDocId);
+        if (!target) return;
+
+        if (hasUnsavedChanges) {
+            openConfirmModal({
+                icon: '⚠️',
+                title: 'Skift scenarie?',
+                message: 'Du har ændringer i det nuværende scenarie, som ikke er gemt endnu.',
+                primaryText: 'Gem først & skift',
+                primaryColor: 'bg-emerald-600 hover:bg-emerald-700',
+                onPrimary: async () => {
+                    await saveScenarioToCloud(editingScenario);
+                    loadScenarioIntoCoachEditor(target);
+                },
+                secondaryText: 'Kassér ændringer',
+                onSecondary: () => {
+                    loadScenarioIntoCoachEditor(target);
+                }
+            });
+            populateCoachScenarioDropdown();
+        } else {
+            loadScenarioIntoCoachEditor(target);
+        }
     });
 
     // Save button
@@ -2923,9 +3132,13 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         const btnText = document.getElementById('btn-coach-save-text');
         btnText.textContent = 'Gemmer...';
         try {
-            await saveScenarioToCloud(editingScenario);
+            const savedToCloud = await saveScenarioToCloud(editingScenario);
             populateCoachScenarioDropdown();
-            showToast(`"${editingScenario.title}" er gemt til næste gang!`, '💾');
+            if (savedToCloud) {
+                showToast(`"${editingScenario.title}" er gemt i skyen!`, '💾');
+            } else {
+                showToast('Opdateret! Tryk "Download HTML (GitHub)" for at gemme i filen', '⬇️');
+            }
         } catch (err) {
             console.error(err);
             showToast('Kunne ikke gemme – prøv igen', '⚠️');
@@ -2933,6 +3146,89 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
             btnText.textContent = 'Gem ændringer';
         }
     });
+
+    // Download HTML for GitHub Pages
+    document.getElementById('btn-download-html').addEventListener('click', downloadSelfContainedHtml);
+    document.getElementById('btn-cloud-modal-download').addEventListener('click', downloadSelfContainedHtml);
+
+    // GitHub / Cloud Setup Modal
+    const modalCloudSetup = document.getElementById('modal-cloud-setup');
+    const closeCloudSetup = () => {
+        modalCloudSetup.classList.add('hidden');
+        modalCloudSetup.classList.remove('flex');
+        document.getElementById('cloud-config-error').classList.add('hidden');
+    };
+
+    document.getElementById('btn-open-cloud-setup').addEventListener('click', () => {
+        const pill = document.getElementById('cloud-setup-status-pill');
+        if (db && currentUser) {
+            pill.textContent = 'Tilsluttet Firestore ✓';
+            pill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold';
+        } else {
+            pill.textContent = 'Ikke tilsluttet';
+            pill.className = 'px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold';
+        }
+        if (activeCustomFirebaseConfig) {
+            document.getElementById('input-firebase-config').value = JSON.stringify(activeCustomFirebaseConfig, null, 2);
+        }
+        document.getElementById('cloud-config-error').classList.add('hidden');
+        modalCloudSetup.classList.remove('hidden');
+        modalCloudSetup.classList.add('flex');
+    });
+    document.getElementById('btn-close-cloud-setup').addEventListener('click', closeCloudSetup);
+    document.getElementById('btn-close-cloud-setup-2').addEventListener('click', closeCloudSetup);
+
+    function parseLooseObjectInput(rawInput) {
+        const trimmed = rawInput
+            .replace(/^const\s+\w+\s*=\s*/, '')
+            .replace(/;\s*$/, '')
+            .replace(/,\s*$/, '')
+            .trim();
+        try {
+            return JSON.parse(trimmed);
+        } catch (_) {
+            // Convert unquoted JS object keys and single-quoted strings to valid JSON
+            const jsonified = trimmed
+                .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, inner) => JSON.stringify(inner))
+                .replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":')
+                .replace(/,\s*([}\]])/g, '$1');
+            return JSON.parse(jsonified);
+        }
+    }
+
+    async function handleConnectFirebase(alsoDownload) {
+        const raw = document.getElementById('input-firebase-config').value.trim();
+        const errEl = document.getElementById('cloud-config-error');
+        errEl.classList.add('hidden');
+        if (!raw) {
+            errEl.textContent = 'Indsæt venligst dit firebaseConfig-objekt først.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        try {
+            const parsed = parseLooseObjectInput(raw);
+            if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                throw new Error('Objektet mangler apiKey eller projectId.');
+            }
+            const ok = await initBackend(parsed);
+            if (ok) {
+                for (const s of scenarios) {
+                    await saveScenarioToCloud(s);
+                }
+                showToast('Forbundet til Firebase sky-database!', '☁️');
+                closeCloudSetup();
+                if (alsoDownload) {
+                    downloadSelfContainedHtml();
+                }
+            }
+        } catch (err) {
+            errEl.textContent = 'Kunne ikke forbinde: ' + err.message;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    document.getElementById('btn-connect-firebase').addEventListener('click', () => handleConnectFirebase(false));
+    document.getElementById('btn-connect-and-download').addEventListener('click', () => handleConnectFirebase(true));
 
     // Create New Scenario
     document.getElementById('btn-coach-new').addEventListener('click', async () => {
@@ -2950,7 +3246,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         };
         await saveScenarioToCloud(newScen);
         loadScenarioIntoCoachEditor(newScen);
-        showToast('Nyt 8v8-scenarie oprettet og gemt!', '✨');
+        showToast('Nyt 8v8-scenarie oprettet!', '✨');
     });
 
     // Duplicate Scenario
@@ -2963,7 +3259,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         copy.title = `${copy.title} (Kopi)`;
         await saveScenarioToCloud(copy);
         loadScenarioIntoCoachEditor(copy);
-        showToast('Scenarie duplikeret og gemt!', '📄');
+        showToast('Scenarie duplikeret!', '📄');
     });
 
     // Delete Scenario
@@ -3571,48 +3867,6 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     // =========================================================================
     // IMPORT / EXPORT / TEMPLATE MODAL (COACH POWER TOOL)
     // =========================================================================
-    function formatSnapCompact(s) {
-        const atk = s.attack.map(p => `{id:${p.id},x:${p.x},y:${p.y}}`).join(',');
-        const def = s.defense.map(p => `{id:${p.id},x:${p.x},y:${p.y}}`).join(',');
-        return `{ attack: [${atk}], defense: [${def}], ball: {x:${s.ball.x},y:${s.ball.y}} }`;
-    }
-
-    function formatScenarioAsJS(clean) {
-        const esc = (str) => JSON.stringify(String(str || ''));
-        const lines = [
-            `{`,
-            `    id: ${clean.id},`,
-            `    title: ${esc(clean.title)},`,
-            `    phases: [`
-        ];
-        clean.phases.forEach((ph, pIdx) => {
-            lines.push(`        {`);
-            lines.push(`            type: '${ph.type}',`);
-            lines.push(`            actor: ${ph.actor},`);
-            lines.push(`            instruction: ${esc(ph.instruction)},`);
-            lines.push(`            start: ${formatSnapCompact(ph.start)},`);
-            if (ph.type === 'action') {
-                lines.push(`            options: [`);
-                ph.options.forEach((o, oIdx) => {
-                    const comma = oIdx < ph.options.length - 1 ? ',' : '';
-                    lines.push(`                { id: ${esc(o.id)}, label: ${esc(o.label)}, correct: ${o.correct}, feedback: ${esc(o.feedback)}, end: ${formatSnapCompact(o.end)} }${comma}`);
-                });
-                lines.push(`            ]`);
-            } else {
-                lines.push(`            zones: [`);
-                ph.zones.forEach((z, zIdx) => {
-                    const comma = zIdx < ph.zones.length - 1 ? ',' : '';
-                    lines.push(`                { id: ${esc(z.id)}, label: ${esc(z.label)}, x: ${z.x}, y: ${z.y}, r: ${z.r}, correct: ${z.correct}, feedback: ${esc(z.feedback)}, end: ${formatSnapCompact(z.end)} }${comma}`);
-                });
-                lines.push(`            ]`);
-            }
-            lines.push(`        }${pIdx < clean.phases.length - 1 ? ',' : ''}`);
-        });
-        lines.push(`    ]`);
-        lines.push(`}`);
-        return lines.join('\n');
-    }
-
     const modalImport = document.getElementById('modal-import');
     const closeImportModal = () => {
         modalImport.classList.add('hidden');
@@ -3621,7 +3875,9 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     };
 
     document.getElementById('btn-open-import').addEventListener('click', () => {
-        document.getElementById('import-code-area').value = formatScenarioAsJS(normalizeScenario(editingScenario, editingScenario.docId));
+        const cleanExport = normalizeScenario(editingScenario, editingScenario.docId);
+        delete cleanExport.docId;
+        document.getElementById('import-code-area').value = JSON.stringify(cleanExport, null, 2);
         document.getElementById('import-error').classList.add('hidden');
         modalImport.classList.remove('hidden');
         modalImport.classList.add('flex');
@@ -3650,8 +3906,10 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
             return;
         }
         try {
-            const cleaned = rawText.replace(/,\s*$/, '');
-            const parsed = Function('"use strict"; return (' + cleaned + ');')();
+            const parsed = parseLooseObjectInput(rawText);
+            if (!parsed || !Array.isArray(parsed.phases) || parsed.phases.length === 0) {
+                throw new Error('Objektet skal indeholde et "phases"-array med mindst ét trin.');
+            }
             const normalized = normalizeScenario(parsed, editingScenario.docId);
             editingScenario = normalized;
             const c = getEditorTeamCounts();
@@ -3694,6 +3952,7 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
     const modalTest = document.getElementById('modal-test');
 
     function openCoachTestMode() {
+        setupHiDPICanvas(simCanvas, simCtx);
         simState.scen = normalizeScenario(editingScenario, editingScenario.docId);
         simState.phaseIdx = 0;
         simState.open = true;
@@ -3856,7 +4115,10 @@ import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "ht
         }
     }
     simCanvas.addEventListener('mousedown', onSimCanvasClick);
-    simCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); onSimCanvasClick(e); }, { passive: false });
+    simCanvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        onSimCanvasClick(e);
+    }, { passive: false });
 
     document.getElementById('sim-btn-next').addEventListener('click', () => {
         if (simState.isCorrect) {
