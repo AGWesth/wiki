@@ -2475,19 +2475,27 @@
             ctx.setLineDash([]);
         } else {
             // Outdoor rectangular penalty area & 6-yard box
+            const boxTop = 12;
+            const boxHeight = 115;
+            const boxBottom = boxTop + boxHeight; // y = 127
+            const spotY = 90;                     // Penalty spot Y-position
+            const arcRadius = 62;                 // Penalty arc radius
+
             ctx.beginPath();
-            ctx.rect(75, 12, 250, 115);
-            ctx.rect(130, 12, 140, 40);
+            ctx.rect(75, boxTop, 250, boxHeight);
+            ctx.rect(130, boxTop, 140, 40);
             ctx.stroke();
 
-            // Penalty spot & arc
+            // Penalty spot
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(200, 92, 3, 0, Math.PI * 2);
+            ctx.arc(200, spotY, 3, 0, Math.PI * 2);
             ctx.fill();
 
+            // Penalty arc (meets the penalty box line y = 127 cleanly)
+            const startAngle = Math.asin((boxBottom - spotY) / arcRadius);
             ctx.beginPath();
-            ctx.arc(200, 92, 38, 0.22 * Math.PI, 0.78 * Math.PI);
+            ctx.arc(200, spotY, arcRadius, startAngle, Math.PI - startAngle);
             ctx.stroke();
         }
 
