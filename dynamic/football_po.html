@@ -1,0 +1,3533 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taktiktavle: Positioneringstræning (1v1 – 8v8)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            touch-action: manipulation;
+        }
+
+        /* Pitch Canvas Container */
+        .pitch-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 400 / 550;
+            margin: 0 auto;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.28);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .pitch-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #4ade80;
+            touch-action: none;
+        }
+
+        /* Gameplay & Test Overlays */
+        .sim-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.78);
+            padding: 1.25rem;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, background 0.25s ease;
+            z-index: 20;
+        }
+        .sim-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        /* When the player fails, dock the explanation card to the bottom so the revealed red goal circle on the pitch remains clearly visible! */
+        .sim-overlay.fail-reveal {
+            justify-content: flex-end;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.35) 55%, rgba(15, 23, 42, 0.08) 100%);
+            padding: 0.9rem;
+        }
+
+        .sim-btn {
+            color: white;
+            font-weight: 700;
+            padding: 0.75rem 0.9rem;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+            transition: transform 0.1s, filter 0.15s;
+            cursor: pointer;
+            width: 100%;
+            font-size: 0.9rem;
+            line-height: 1.2;
+        }
+        .sim-btn:hover { filter: brightness(1.05); }
+        .sim-btn:active { transform: scale(0.96); }
+        .sim-btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .sim-btn-action { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .sim-btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+
+        .sim-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            opacity: 0.5;
+            transition: all 0.2s;
+        }
+        .sim-dot.filled { opacity: 1; background: #10b981; }
+        .sim-dot.current { opacity: 1; background: #facc15; box-shadow: 0 0 8px #facc15; }
+        .sim-dot.failed { opacity: 1; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+        /* Toast notification */
+        #toast {
+            transform: translateY(130%);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            opacity: 0;
+        }
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: PLAYER OVERVIEW (START SCREEN WITH ALL SCENARIOS)             -->
+    <!-- ===================================================================== -->
+    <div id="view-overview" class="flex-1 flex flex-col">
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-emerald-600 flex items-center justify-center text-xl shadow-inner">
+                        🎯
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+                            Taktiktavle: Positioneringstræning
+                        </h1>
+                        <p class="text-xs text-slate-400 font-medium">
+                            Læs spillet selv og træk din spiller i den rigtige position i realtid
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Klar
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Filter & Intro Strip -->
+        <div class="max-w-7xl w-full mx-auto px-4 pt-6 pb-2 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Tilgængelige positionerings-øvelser</h2>
+                <p class="text-xs text-slate-500">Klik på et scenarie og styr din spiller live på banen gennem 5 trin uden hjælpemærker</p>
+            </div>
+            <div id="overview-filters" class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-filter="ALL" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900 text-white shadow-sm cursor-pointer">
+                    Alle (<span id="count-all">0</span>)
+                </button>
+                <button type="button" data-filter="8v8" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer">
+                    8v8
+                </button>
+                <button type="button" data-filter="5v5" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer">
+                    5v5
+                </button>
+                <button type="button" data-filter="INDOOR" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer">
+                    🏟️ Indendørs
+                </button>
+                <button type="button" data-filter="SMALL" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer">
+                    Øvrige (1v1–7v7)
+                </button>
+            </div>
+        </div>
+
+        <!-- Scenarios Grid -->
+        <main class="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
+            <div id="overview-loading" class="py-16 text-center text-slate-500 text-sm font-semibold">
+                Indlæser scenarier...
+            </div>
+            <div id="scenarios-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+                <!-- Populated dynamically -->
+            </div>
+        </main>
+
+        <!-- Bottom Footer with PIN-protected Coach Mode Button -->
+        <footer class="bg-white border-t border-slate-200 mt-8">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-slate-500 font-medium">
+                    Taktiktavle • Live Positioneringstræning (1v1 – 8v8 &amp; Indendørs)
+                </p>
+                <button id="btn-open-coach-gate" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                    <span>🔒</span> Coach Mode
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: PLAYER ACTIVE GAMEPLAY VIEW (LIVE POSITIONING)                -->
+    <!-- ===================================================================== -->
+    <div id="view-play" class="hidden flex-1 flex flex-col">
+        <!-- Top Bar -->
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <button id="btn-back-to-overview" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                    <span>←</span> Alle scenarier
+                </button>
+
+                <div class="text-center min-w-0 flex-1">
+                    <div class="flex items-center justify-center gap-2">
+                        <span id="play-team-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider">8v8</span>
+                        <span id="play-step-label" class="text-[11px] text-slate-400 font-bold">Trin 1 af 5</span>
+                    </div>
+                    <h2 id="play-scen-title" class="text-sm sm:text-base font-extrabold truncate">Scenarie Titel</h2>
+                </div>
+
+                <button id="btn-restart-play" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer shrink-0" title="Start scenariet forfra fra trin 1">
+                    🔄 Forfra
+                </button>
+            </div>
+        </header>
+
+        <!-- Centered Interactive Pitch -->
+        <main class="flex-1 flex flex-col items-center justify-center px-4 py-4">
+            <div class="w-full max-w-[400px] bg-white rounded-3xl p-3 shadow-lg border border-slate-200">
+                <!-- Top Instruction Card -->
+                <div id="play-banner" class="mb-2 bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] font-semibold leading-snug text-center shadow-sm border border-slate-800">
+                    <span id="play-banner-text">Instruktion</span>
+                </div>
+
+                <!-- Live Step Progress Timer Bar -->
+                <div class="mb-2.5 px-1">
+                    <div class="flex items-center justify-between text-[11px] font-extrabold mb-1">
+                        <span id="play-actor-badge" class="text-blue-700 flex items-center gap-1">
+                            <span>🟡</span> Du styrer Spiller 2
+                        </span>
+                        <span id="play-zone-status" class="text-slate-500">Vurder spillet og find position</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="play-timer-bar" class="h-full bg-amber-400 transition-none" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="pitch-wrapper">
+                    <canvas id="playCanvas" class="pitch-canvas cursor-grab"></canvas>
+
+                    <!-- Ready / Fail / Complete Overlay -->
+                    <div id="play-result-screen" class="sim-overlay">
+                        <div id="play-result-card" class="bg-white/95 backdrop-blur-md rounded-2xl p-5 w-full shadow-2xl border border-slate-200">
+                            <div id="play-dots" class="flex justify-center gap-2 mb-2.5"></div>
+                            <div id="play-result-icon" class="text-4xl mb-1.5">🎯</div>
+                            <h3 id="play-result-title" class="text-lg sm:text-xl font-extrabold text-slate-800 mb-1.5">Klar til start!</h3>
+                            <p id="play-result-text" class="text-slate-700 text-xs sm:text-sm font-medium mb-4 leading-relaxed">Beskrivelse</p>
+                            <div class="flex flex-col gap-2">
+                                <button id="play-btn-next" type="button" class="sim-btn sim-btn-primary">Start øvelse</button>
+                                <button id="play-btn-back-list" type="button" class="hidden w-full py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+                                    Vælg et andet scenarie
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step Progress Pills (1 to 5) -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100 px-1 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500">Fremdrift:</span>
+                    <div id="play-step-pills" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
+                    <span class="text-[11px] font-semibold text-slate-400">🙈 Skjult målzone</span>
+                </div>
+
+                <!-- Legend & Pitch Surface Toggle Bar -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100 px-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-blue-600 ring-2 ring-amber-400 inline-block"></span> Dig (<span id="play-legend-actor">2</span>)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Modstander
+                    </span>
+                    <button id="btn-play-toggle-pitch" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-extrabold transition cursor-pointer">
+                        🌿 Udendørs
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: COACH MODE (PROTECTED SCENARIO BUILDER & MANAGER)             -->
+    <!-- ===================================================================== -->
+    <div id="view-coach" class="hidden flex-1 flex flex-col">
+        <!-- Coach Header Bar -->
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button id="btn-exit-coach" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+                        <span>←</span> Spillervisning
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                                Coach Mode • Positionering
+                            </h1>
+                            <span id="unsaved-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-extrabold uppercase">
+                                Ikke gemt
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Byg 5-trins positioneringsøvelser med skjulte målzoner og gem til GitHub Pages</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-open-cloud-setup" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                        ☁️ GitHub / Sky
+                    </button>
+                    <button id="btn-open-pin-settings" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                        🔑 PIN
+                    </button>
+                    <button id="btn-download-github-html" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <span>⬇️</span> Download HTML (GitHub)
+                    </button>
+                    <button id="btn-coach-test" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <span>▶️</span> Test øvelse
+                    </button>
+                    <button id="btn-save-scenario" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <span>💾</span> Gem ændringer
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scenario Library Selector Strip -->
+        <div class="bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 flex-1 min-w-0" id="coach-scenario-list"></div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-new-scenario" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition cursor-pointer">
+                        + Nyt 5-trins scenarie
+                    </button>
+                    <button id="btn-duplicate-scenario" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                        📋 Duplikér
+                    </button>
+                    <button id="btn-open-import" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                        📥 Importér / Skabeloner
+                    </button>
+                    <button id="btn-delete-scenario" type="button" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition cursor-pointer">
+                        🗑️ Slet
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coach Two-Column Workspace -->
+        <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-6 items-start">
+
+            <!-- LEFT COLUMN: Interactive Pitch Canvas -->
+            <section class="lg:sticky lg:top-20 flex flex-col items-center gap-3">
+                <div class="w-full max-w-[400px] bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <div class="flex items-center gap-2">
+                            <span id="canvas-mode-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+                                1. Start-positioner
+                            </span>
+                            <span id="canvas-team-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
+                                8v8
+                            </span>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                            <input id="chk-snap" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
+                            Snap (10px)
+                        </label>
+                    </div>
+
+                    <div class="pitch-wrapper">
+                        <canvas id="editorCanvas" class="pitch-canvas"></canvas>
+
+                        <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none gap-2">
+                            <div id="coord-display" class="bg-slate-900/85 text-white text-xs font-mono px-2.5 py-1 rounded-lg backdrop-blur-sm shadow truncate">
+                                Træk spillere, bold eller mål-zone
+                            </div>
+                            <div id="anim-indicator" class="hidden bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow animate-pulse shrink-0">
+                                Afspiller...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                        <div class="flex items-center gap-3 text-xs font-semibold text-slate-600">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-blue-600 inline-block border border-white shadow-sm"></span>
+                                Angreb (<span id="legend-atk">1–8</span>)
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-red-500 inline-block border border-white shadow-sm"></span>
+                                Forsvar (<span id="legend-def">F1–F8</span>)
+                            </span>
+                        </div>
+                        <button id="btn-preview-anim" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1 cursor-pointer">
+                            <span>🎬</span> Forhåndsvis trin
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full max-w-[400px] bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 leading-relaxed">
+                    <strong>Sådan virker målzonen:</strong> For spilleren er cirklen usynlig mens tiden løber, så de selv skal tænke taktisk. Når tiden udløber, vises cirklen kort (ved succes) eller forbliver synlig med din forklaring (ved fejl).
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: Editor Controls -->
+            <section class="flex flex-col gap-5">
+
+                <!-- 1. Scenario Header, Surface, Team Setup & Step Tabs -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-[100px_1fr] gap-4">
+                        <div>
+                            <label for="input-scen-id" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Rækkefølge #</label>
+                            <input id="input-scen-id" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="input-scen-title" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Scenarie Titel</label>
+                            <input id="input-scen-title" type="text" placeholder="F.eks. 8v8: Skab spilbarhed & bredde i 5 faser" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Baneunderlag & Styret spiller -->
+                    <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">🏟️ Baneunderlag</span>
+                            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                                <button id="btn-pitch-outdoor" type="button" class="py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    🌿 Udendørs
+                                </button>
+                                <button id="btn-pitch-indoor" type="button" class="py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    🏟️ Indendørs
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">🟡 Spiller brugeren styrer (hele scenariet)</span>
+                            <div id="actor-buttons-container" class="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl"></div>
+                        </div>
+                    </div>
+
+                    <!-- Holdopsætning -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                <span>👥</span> Holdopsætning (op til 8v8)
+                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" data-preset="3-2" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">3v2</button>
+                                <button type="button" data-preset="5-5" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">5v5</button>
+                                <button type="button" data-preset="6-6" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">6v6</button>
+                                <button type="button" data-preset="7-7" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">7v7</button>
+                                <button type="button" data-preset="8-8" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">8v8</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="flex items-center justify-between bg-blue-50/70 border border-blue-200 rounded-xl px-3.5 py-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+                                    <span class="text-xs font-bold text-blue-950">Angreb (Blå)</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btn-atk-minus" class="w-8 h-8 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-base flex items-center justify-center transition cursor-pointer disabled:opacity-35">−</button>
+                                    <span id="val-atk-count" class="w-6 text-center text-sm font-extrabold text-blue-900">8</span>
+                                    <button type="button" id="btn-atk-plus" class="w-8 h-8 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-base flex items-center justify-center transition cursor-pointer disabled:opacity-35">+</button>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between bg-red-50/70 border border-red-200 rounded-xl px-3.5 py-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+                                    <span class="text-xs font-bold text-red-950">Forsvar (Rød)</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btn-def-minus" class="w-8 h-8 rounded-lg bg-white hover:bg-red-100 border border-red-200 text-red-800 font-extrabold text-base flex items-center justify-center transition cursor-pointer disabled:opacity-35">−</button>
+                                    <span id="val-def-count" class="w-6 text-center text-sm font-extrabold text-red-900">8</span>
+                                    <button type="button" id="btn-def-plus" class="w-8 h-8 rounded-lg bg-white hover:bg-red-100 border border-red-200 text-red-800 font-extrabold text-base flex items-center justify-center transition cursor-pointer disabled:opacity-35">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Phase Tabs -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-100">
+                        <div id="phase-tabs-container" class="flex flex-wrap items-center gap-2"></div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-add-phase" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                                + Tilføj trin
+                            </button>
+                            <button id="btn-delete-phase" type="button" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition cursor-pointer hidden">
+                                🗑️ Slet trin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Step Instructions, Duration & Target Zone Config -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-center" id="phase-num-badge">1</span>
+                            Indstillinger for trin
+                        </h2>
+                        <div class="flex items-center gap-2">
+                            <label for="select-step-duration" class="text-xs font-bold text-slate-500">Varighed:</label>
+                            <select id="select-step-duration" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="2500">Hurtig (2,5 sek.)</option>
+                                <option value="3500" selected>Normal (3,5 sek.)</option>
+                                <option value="4500">Rolig (4,5 sek.)</option>
+                                <option value="6000">Langsom / Træning (6,0 sek.)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="input-instruction" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Instruktion til spilleren i dette trin</label>
+                        <input id="input-instruction" type="text" placeholder="Trin 1: Skab bredde på højre kant, mens bolden spilles op..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Target Zone Settings -->
+                    <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                                <span>🎯</span> Mål-zone (hvor spilleren skal stå ved trinnets slut)
+                            </span>
+                            <button id="btn-snap-zone-to-end" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold transition cursor-pointer">
+                                📍 Sæt zone på spillerens slut-position
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div>
+                                <label for="input-zone-label" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Zone-navn (kort label)</label>
+                                <input id="input-zone-label" type="text" placeholder="F.eks. Bredde på højre kant" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold">
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-amber-200">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="input-zone-radius" class="text-[11px] font-bold uppercase text-slate-600">Tolerance / Radius (r)</label>
+                                    <span id="val-zone-radius" class="text-xs font-mono font-bold text-amber-900">38px</span>
+                                </div>
+                                <input id="input-zone-radius" type="range" min="24" max="65" value="38" class="w-full accent-amber-600 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-fail-feedback" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Feedback hvis spilleren står forkert (fejler trinnet)</label>
+                            <textarea id="input-fail-feedback" rows="2" placeholder="Forklar hvorfor spilleren skulle have søgt ind i zonen..." class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Canvas Edit State Switcher & Productivity Helpers -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">
+                            Redigér holdets bevægelse på banen
+                        </h2>
+                        <span class="text-xs text-slate-500 font-medium">De øvrige spillere og bolden bevæger sig fra Start → Slut</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-4">
+                        <button id="tab-edit-start" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center">
+                            1. Start-positioner
+                        </button>
+                        <button id="tab-edit-end" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-center">
+                            2. Slut-positioner (Hold &amp; Bold)
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 mr-1">Hurtig-værktøjer:</span>
+                        <button id="btn-copy-prev" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer disabled:opacity-40">
+                            ⏮️ Hent start fra forrige trins slut
+                        </button>
+                        <button id="btn-copy-start-to-end" type="button" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition cursor-pointer disabled:opacity-40">
+                            🔄 Kopiér start → slut
+                        </button>
+                        <div id="ball-to-player-container" class="flex flex-wrap items-center gap-1"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL A: COACH PIN UNLOCK DIALOG                                      -->
+    <!-- ===================================================================== -->
+    <div id="modal-pin" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white text-2xl flex items-center justify-center mx-auto mb-3 shadow">
+                🔒
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Coach Mode</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-4">
+                Indtast træner-koden for at oprette og redigere positionerings-øvelser.<br>
+                <span class="text-slate-400">(Standardkode: <strong>1234</strong>)</span>
+            </p>
+            <input id="input-coach-pin" type="password" inputmode="numeric" maxlength="12" placeholder="••••" class="w-full text-center tracking-[0.4em] text-xl font-extrabold px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2">
+            <p id="pin-error-msg" class="text-xs font-bold text-red-600 mb-3 hidden">Forkert kode. Prøv igen.</p>
+            <div class="flex gap-2 mt-3">
+                <button id="btn-cancel-pin" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Annullér
+                </button>
+                <button id="btn-submit-pin" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+                    Lås op
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL B: CHANGE COACH PIN                                             -->
+    <!-- ===================================================================== -->
+    <div id="modal-change-pin" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Skift Coach Mode PIN</h3>
+            <p class="text-xs text-slate-500 mb-4">Vælg en ny adgangskode til træner-tilstand (gemmes når du downloader HTML eller i skyen).</p>
+            <input id="input-new-pin" type="text" maxlength="12" placeholder="Ny kode (mindst 4 tegn)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex justify-end gap-2">
+                <button id="btn-cancel-change-pin" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Annullér</button>
+                <button id="btn-save-new-pin" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">Gem ny PIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL C: GITHUB PAGES & CLOUD STORAGE SETUP                           -->
+    <!-- ===================================================================== -->
+    <div id="modal-cloud-setup" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold">GitHub Pages &amp; Permanent Lagring</h3>
+                    <p class="text-xs text-slate-400">Vælg hvordan dine positionerings-øvelser gemmes</p>
+                </div>
+                <button id="btn-close-cloud-setup" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto text-xs text-slate-700">
+                <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-indigo-950 text-sm">Løsning 1: Indbygget i HTML-filen (Ingen database)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Nemmest</span>
+                    </div>
+                    <p class="text-indigo-900 leading-relaxed">
+                        Tryk på <strong>⬇️ Download HTML (GitHub)</strong> for at hente en opdateret <code>index.html</code> med alle dine nye scenarier og din Coach PIN indbygget. Upload filen til dit GitHub repository.
+                    </p>
+                    <button id="btn-modal-download-html" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">
+                        ⬇️ Download opdateret index.html nu
+                    </button>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-slate-900 text-sm">Løsning 2: Live Sky-database (Firebase Firestore)</span>
+                        <span id="firebase-conn-pill" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Ikke forbundet</span>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Indsæt dit <code>firebaseConfig</code>-objekt fra <strong>console.firebase.google.com</strong> (med Firestore + Anonymous Auth aktiveret) for live synkronisering:
+                    </p>
+                    <textarea id="input-firebase-config" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "dit-projekt.firebaseapp.com",
+  "projectId": "dit-projekt",
+  "storageBucket": "dit-projekt.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full font-mono text-[11px] bg-white text-slate-800 p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    <p id="firebase-config-error" class="text-red-600 font-bold hidden"></p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button id="btn-connect-firebase" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+                            ☁️ Forbind &amp; Download index.html med nøgle
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL D: IMPORT / TEMPLATES                                           -->
+    <!-- ===================================================================== -->
+    <div id="modal-import" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold">Indlæs skabelon eller importér kode</h3>
+                    <p class="text-xs text-slate-400">Opret en ny 5-trins positioneringsøvelse fra skabelon eller JSON</p>
+                </div>
+                <button id="btn-close-import" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Opret nyt ud fra skabelon</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button id="btn-tpl-8v8" type="button" class="px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-bold border border-blue-200 cursor-pointer text-left">
+                            ⚽ 8v8: Skab bredde &amp; spilbarhed (5 trin)
+                        </button>
+                        <button id="btn-tpl-def8v8" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold border border-emerald-200 cursor-pointer text-left">
+                            🛡️ 8v8: Defensiv forskydning &amp; sikring (5 trin)
+                        </button>
+                        <button id="btn-tpl-indoor" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold border border-amber-200 cursor-pointer text-left">
+                            🏟️ Indendørs 5v5: Rotation &amp; bagerste stolpe (5 trin)
+                        </button>
+                        <button id="btn-tpl-blank8" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 cursor-pointer text-left">
+                            📄 Nyt tomt 8v8 positionerings-scenarie (5 trin)
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="import-code-area" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Eller indsæt Scenarie JS-objekt / JSON</label>
+                    <textarea id="import-code-area" rows="8" placeholder="{ id: 5, title: 'Mit Scenarie', controlledPlayer: 2, phases: [ ... ] }" class="w-full font-mono text-xs bg-slate-50 text-slate-800 p-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    <p id="import-error" class="text-xs text-red-600 font-semibold mt-1.5 hidden"></p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button id="btn-close-import-2" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer">Annullér</button>
+                <button id="btn-do-import" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow cursor-pointer">
+                    Opret fra kode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-semibold flex items-center gap-2 pointer-events-none">
+        <span id="toast-icon">✅</span>
+        <span id="toast-msg">Besked</span>
+    </div>
+
+<!-- ========================================================================= -->
+<!-- EMBEDDED DATA & FIREBASE CONFIG (AUTO-UPDATED ON HTML EXPORT FOR GITHUB)  -->
+<!-- ========================================================================= -->
+<script id="embedded-app-data">
+    // EMBEDDED_CONFIG_START
+    window.__EMBEDDED_COACH_PIN__ = "1234";
+    window.__EMBEDDED_FIREBASE_CONFIG__ = null;
+    window.__EMBEDDED_SCENARIOS__ = null;
+    // EMBEDDED_CONFIG_END
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // CONSTANTS & 8v8 FORMATION SLOTS
+    // =========================================================================
+    const LOGICAL_W = 400;
+    const LOGICAL_H = 550;
+    const DEFAULT_STEP_DURATION = 3500;
+    const STEP_REVEAL_DURATION = 1100; // Briefly reveals the goal circle when step timer ends
+    const MIN_PLAYERS = 1;
+    const MAX_PLAYERS = 8;
+
+    const DEFAULT_ATTACK_SLOTS = [
+        { x: 200, y: 420 }, // 1: Central playmaker
+        { x: 75,  y: 380 }, // 2: Left wingback / wide mid
+        { x: 325, y: 380 }, // 3: Right wingback / wide mid
+        { x: 200, y: 310 }, // 4: Attacking midfielder
+        { x: 110, y: 230 }, // 5: Left forward
+        { x: 290, y: 230 }, // 6: Right forward
+        { x: 200, y: 185 }, // 7: Center striker
+        { x: 200, y: 510 }  // 8: Sweeper / Goalkeeper
+    ];
+
+    const DEFAULT_DEFENSE_SLOTS = [
+        { x: 200, y: 340 }, // F1: Central presser
+        { x: 110, y: 320 }, // F2: Left midfielder
+        { x: 290, y: 320 }, // F3: Right midfielder
+        { x: 80,  y: 215 }, // F4: Left back
+        { x: 200, y: 210 }, // F5: Center back
+        { x: 320, y: 215 }, // F6: Right back
+        { x: 155, y: 155 }, // F7: Defensive anchor
+        { x: 200, y: 45  }  // F8: Goalkeeper
+    ];
+
+    const ATTACK_COLORS = ['#2563eb', '#3b82f6', '#0284c7', '#1d4ed8', '#0ea5e9', '#4f46e5', '#0369a1', '#1e40af'];
+    const DEFENSE_COLORS = ['#ef4444', '#dc2626', '#f97316', '#e11d48', '#b91c1c', '#ea580c', '#be123c', '#991b1b'];
+
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function dist(p1, p2) { return Math.hypot(p2.x - p1.x, p2.y - p1.y); }
+    function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+    function findSafePosition(snapshot, preferred, fallbackList) {
+        const occupied = [
+            ...(snapshot.attack || []),
+            ...(snapshot.defense || []),
+            ...(snapshot.ball ? [snapshot.ball] : [])
+        ];
+        const isClear = (pt) => occupied.every(o => dist(o, pt) >= 30);
+
+        if (isClear(preferred)) return { x: preferred.x, y: preferred.y };
+        for (const cand of fallbackList) {
+            if (isClear(cand)) return { x: cand.x, y: cand.y };
+        }
+        for (let r = 35; r <= 200; r += 25) {
+            for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 6) {
+                const cand = {
+                    x: clamp(Math.round((preferred.x + Math.cos(angle) * r) / 10) * 10, 25, LOGICAL_W - 25),
+                    y: clamp(Math.round((preferred.y + Math.sin(angle) * r) / 10) * 10, 25, LOGICAL_H - 25)
+                };
+                if (isClear(cand)) return cand;
+            }
+        }
+        return { x: preferred.x, y: preferred.y };
+    }
+
+    function createDefaultSnapshot(attackCount, defenseCount) {
+        const attack = [];
+        for (let i = 0; i < attackCount; i++) {
+            const slot = DEFAULT_ATTACK_SLOTS[i] || { x: 200, y: 350 };
+            attack.push({ id: i + 1, x: slot.x, y: slot.y });
+        }
+        const defense = [];
+        for (let i = 0; i < defenseCount; i++) {
+            const slot = DEFAULT_DEFENSE_SLOTS[i] || { x: 200, y: 240 };
+            defense.push({ id: i + 1, x: slot.x, y: slot.y });
+        }
+        const ball = attack.length > 0 ? { x: attack[0].x, y: attack[0].y } : { x: 200, y: 400 };
+        return { attack, defense, ball };
+    }
+
+    function createBlankPhase(index, attackCount = 8, defenseCount = 8, controlledId = 2) {
+        const start = createDefaultSnapshot(attackCount, defenseCount);
+        const end = deepClone(start);
+        const actorObj = end.attack[controlledId - 1] || end.attack[0];
+        if (actorObj) {
+            actorObj.y = Math.max(40, actorObj.y - 45);
+        }
+        return {
+            instruction: `Trin ${index + 1}: Vurdér spillet og træk spilleren i den rigtige position...`,
+            duration: DEFAULT_STEP_DURATION,
+            start,
+            end,
+            targetZone: {
+                x: actorObj ? actorObj.x : 200,
+                y: actorObj ? actorObj.y : 300,
+                r: 38,
+                label: `Position ${index + 1}`
+            },
+            failFeedback: `Du nåede ikke frem til den rigtige position i trin ${index + 1}. Prøv igen fra start!`
+        };
+    }
+
+    // =========================================================================
+    // BUILT-IN 5-STEP POSITIONING SCENARIO TEMPLATES
+    // =========================================================================
+    function getTemplate8v8WidthAndSupport() {
+        return {
+            docId: 'pos_8v8_width',
+            id: 1,
+            pitchType: 'outdoor',
+            controlledPlayer: 3, // Right wingback / wide player
+            title: "8v8: Skab Bredde, Støtte & Gennembrud (5 trin)",
+            phases: [
+                {
+                    instruction: "Trin 1/5: Målmanden (8) sætter spillet i gang til stoppere. Træk ud i bredden på højre kant!",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 135, y: 470 },
+                            { id: 2, x: 255, y: 470 },
+                            { id: 3, x: 265, y: 400 },
+                            { id: 4, x: 185, y: 390 },
+                            { id: 5, x: 75,  y: 350 },
+                            { id: 6, x: 140, y: 245 },
+                            { id: 7, x: 245, y: 220 },
+                            { id: 8, x: 200, y: 525 }
+                        ],
+                        defense: [
+                            { id: 1, x: 165, y: 425 },
+                            { id: 2, x: 245, y: 415 },
+                            { id: 3, x: 195, y: 345 },
+                            { id: 4, x: 115, y: 325 },
+                            { id: 5, x: 275, y: 325 },
+                            { id: 6, x: 120, y: 215 },
+                            { id: 7, x: 255, y: 210 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 200, y: 525 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 130, y: 465 },
+                            { id: 2, x: 265, y: 455 },
+                            { id: 3, x: 345, y: 385 },
+                            { id: 4, x: 205, y: 380 },
+                            { id: 5, x: 70,  y: 340 },
+                            { id: 6, x: 135, y: 240 },
+                            { id: 7, x: 240, y: 215 },
+                            { id: 8, x: 200, y: 520 }
+                        ],
+                        defense: [
+                            { id: 1, x: 180, y: 420 },
+                            { id: 2, x: 255, y: 415 },
+                            { id: 3, x: 205, y: 340 },
+                            { id: 4, x: 125, y: 320 },
+                            { id: 5, x: 285, y: 320 },
+                            { id: 6, x: 125, y: 215 },
+                            { id: 7, x: 260, y: 210 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 265, y: 455 }
+                    },
+                    targetZone: { x: 345, y: 385, r: 40, label: "Bredde ved sidelinjen" },
+                    failFeedback: "Du blev stående for tæt på midten! Træk helt ud til højre sidelinje, så Spiller 2 har en fri spilmulighed."
+                },
+                {
+                    instruction: "Trin 2/5: Spiller 2 presses af F2! Skub lidt frem ad linjen i en åben pasningsvinkel.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 130, y: 465 },
+                            { id: 2, x: 265, y: 455 },
+                            { id: 3, x: 345, y: 385 },
+                            { id: 4, x: 205, y: 380 },
+                            { id: 5, x: 70,  y: 340 },
+                            { id: 6, x: 135, y: 240 },
+                            { id: 7, x: 240, y: 215 },
+                            { id: 8, x: 200, y: 520 }
+                        ],
+                        defense: [
+                            { id: 1, x: 180, y: 420 },
+                            { id: 2, x: 255, y: 415 },
+                            { id: 3, x: 205, y: 340 },
+                            { id: 4, x: 125, y: 320 },
+                            { id: 5, x: 285, y: 320 },
+                            { id: 6, x: 125, y: 215 },
+                            { id: 7, x: 260, y: 210 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 265, y: 455 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 135, y: 455 },
+                            { id: 2, x: 270, y: 445 },
+                            { id: 3, x: 350, y: 330 },
+                            { id: 4, x: 215, y: 360 },
+                            { id: 5, x: 75,  y: 320 },
+                            { id: 6, x: 140, y: 225 },
+                            { id: 7, x: 245, y: 200 },
+                            { id: 8, x: 200, y: 515 }
+                        ],
+                        defense: [
+                            { id: 1, x: 195, y: 415 },
+                            { id: 2, x: 265, y: 435 },
+                            { id: 3, x: 215, y: 335 },
+                            { id: 4, x: 135, y: 315 },
+                            { id: 5, x: 295, y: 310 },
+                            { id: 6, x: 130, y: 210 },
+                            { id: 7, x: 265, y: 205 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 350, y: 330 }
+                    },
+                    targetZone: { x: 350, y: 330, r: 40, label: "Modtag i fart" },
+                    failFeedback: "F5 lukkede vinklen! Du skulle bevæge dig frem ad kanten, så pasningen fra Spiller 2 kunne nå frem i en fri linje."
+                },
+                {
+                    instruction: "Trin 3/5: Du spiller bolden ind til 4 på midten! Tag med det samme et overlap i ryggen på F5.",
+                    duration: 3800,
+                    start: {
+                        attack: [
+                            { id: 1, x: 135, y: 455 },
+                            { id: 2, x: 270, y: 445 },
+                            { id: 3, x: 350, y: 330 },
+                            { id: 4, x: 215, y: 360 },
+                            { id: 5, x: 75,  y: 320 },
+                            { id: 6, x: 140, y: 225 },
+                            { id: 7, x: 245, y: 200 },
+                            { id: 8, x: 200, y: 515 }
+                        ],
+                        defense: [
+                            { id: 1, x: 195, y: 415 },
+                            { id: 2, x: 265, y: 435 },
+                            { id: 3, x: 215, y: 335 },
+                            { id: 4, x: 135, y: 315 },
+                            { id: 5, x: 295, y: 310 },
+                            { id: 6, x: 130, y: 210 },
+                            { id: 7, x: 265, y: 205 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 350, y: 330 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 145, y: 425 },
+                            { id: 2, x: 265, y: 410 },
+                            { id: 3, x: 350, y: 230 },
+                            { id: 4, x: 225, y: 330 },
+                            { id: 5, x: 85,  y: 280 },
+                            { id: 6, x: 145, y: 195 },
+                            { id: 7, x: 235, y: 180 },
+                            { id: 8, x: 200, y: 505 }
+                        ],
+                        defense: [
+                            { id: 1, x: 205, y: 385 },
+                            { id: 2, x: 265, y: 390 },
+                            { id: 3, x: 225, y: 315 },
+                            { id: 4, x: 145, y: 295 },
+                            { id: 5, x: 290, y: 285 },
+                            { id: 6, x: 140, y: 195 },
+                            { id: 7, x: 265, y: 195 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 225, y: 330 }
+                    },
+                    targetZone: { x: 350, y: 230, r: 40, label: "Overlap på kanten" },
+                    failFeedback: "Pas-og-løb! Efter afleveringen til Spiller 4 skal du sprinte forbi F5 på ydersiden for at skabe overtal."
+                },
+                {
+                    instruction: "Trin 4/5: Spiller 4 stikker bolden i dybden! Fortsæt løbet helt ned mod baglinjen.",
+                    duration: 3800,
+                    start: {
+                        attack: [
+                            { id: 1, x: 145, y: 425 },
+                            { id: 2, x: 265, y: 410 },
+                            { id: 3, x: 350, y: 230 },
+                            { id: 4, x: 225, y: 330 },
+                            { id: 5, x: 85,  y: 280 },
+                            { id: 6, x: 145, y: 195 },
+                            { id: 7, x: 235, y: 180 },
+                            { id: 8, x: 200, y: 505 }
+                        ],
+                        defense: [
+                            { id: 1, x: 205, y: 385 },
+                            { id: 2, x: 265, y: 390 },
+                            { id: 3, x: 225, y: 315 },
+                            { id: 4, x: 145, y: 295 },
+                            { id: 5, x: 290, y: 285 },
+                            { id: 6, x: 140, y: 195 },
+                            { id: 7, x: 265, y: 195 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 225, y: 330 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 155, y: 385 },
+                            { id: 2, x: 260, y: 370 },
+                            { id: 3, x: 345, y: 125 },
+                            { id: 4, x: 235, y: 270 },
+                            { id: 5, x: 110, y: 180 },
+                            { id: 6, x: 155, y: 130 },
+                            { id: 7, x: 225, y: 135 },
+                            { id: 8, x: 200, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 215, y: 340 },
+                            { id: 2, x: 265, y: 345 },
+                            { id: 3, x: 240, y: 265 },
+                            { id: 4, x: 155, y: 250 },
+                            { id: 5, x: 305, y: 210 },
+                            { id: 6, x: 150, y: 150 },
+                            { id: 7, x: 275, y: 155 },
+                            { id: 8, x: 215, y: 40  }
+                        ],
+                        ball: { x: 345, y: 125 }
+                    },
+                    targetZone: { x: 345, y: 125, r: 40, label: "Dybdeløb til baglinjen" },
+                    failFeedback: "Du stoppede op for tidligt! Løb helt ned til baglinjen for at nå stikningen fra Spiller 4 og kunne slå et cutback."
+                },
+                {
+                    instruction: "Trin 5/5: Du har slået cutback til Spiller 7 som scorer! Træk ind som restforsvar/retur-sikring.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 155, y: 385 },
+                            { id: 2, x: 260, y: 370 },
+                            { id: 3, x: 345, y: 125 },
+                            { id: 4, x: 235, y: 270 },
+                            { id: 5, x: 110, y: 180 },
+                            { id: 6, x: 155, y: 130 },
+                            { id: 7, x: 225, y: 135 },
+                            { id: 8, x: 200, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 215, y: 340 },
+                            { id: 2, x: 265, y: 345 },
+                            { id: 3, x: 240, y: 265 },
+                            { id: 4, x: 155, y: 250 },
+                            { id: 5, x: 305, y: 210 },
+                            { id: 6, x: 150, y: 150 },
+                            { id: 7, x: 275, y: 155 },
+                            { id: 8, x: 215, y: 40  }
+                        ],
+                        ball: { x: 345, y: 125 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 165, y: 360 },
+                            { id: 2, x: 255, y: 345 },
+                            { id: 3, x: 285, y: 145 },
+                            { id: 4, x: 230, y: 235 },
+                            { id: 5, x: 125, y: 125 },
+                            { id: 6, x: 165, y: 95  },
+                            { id: 7, x: 210, y: 100 },
+                            { id: 8, x: 200, y: 485 }
+                        ],
+                        defense: [
+                            { id: 1, x: 215, y: 320 },
+                            { id: 2, x: 265, y: 325 },
+                            { id: 3, x: 245, y: 240 },
+                            { id: 4, x: 160, y: 225 },
+                            { id: 5, x: 295, y: 185 },
+                            { id: 6, x: 155, y: 125 },
+                            { id: 7, x: 255, y: 125 },
+                            { id: 8, x: 190, y: 40  }
+                        ],
+                        ball: { x: 195, y: 10 }
+                    },
+                    targetZone: { x: 285, y: 145, r: 42, label: "Retur-sikring ved feltkant" },
+                    failFeedback: "Bliv ikke hængende ude ved hjørneflaget – træk ind på kanten af feltet klar til en eventuel returbold eller omstilling!"
+                }
+            ]
+        };
+    }
+
+    function getTemplate8v8DefensiveShift() {
+        return {
+            docId: 'pos_8v8_defense',
+            id: 2,
+            pitchType: 'outdoor',
+            controlledPlayer: 4, // Central midfielder / balance player
+            title: "8v8: Midtbanebalance & Forskydning (5 trin)",
+            phases: [
+                {
+                    instruction: "Trin 1/5: Modstanderen (F8) spiller ud til venstre back F4. Forskyd over mod venstre og luk mellemrummet!",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 115, y: 390 },
+                            { id: 2, x: 285, y: 390 },
+                            { id: 3, x: 75,  y: 295 },
+                            { id: 4, x: 200, y: 295 },
+                            { id: 5, x: 325, y: 295 },
+                            { id: 6, x: 145, y: 205 },
+                            { id: 7, x: 255, y: 205 },
+                            { id: 8, x: 200, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 145, y: 325 },
+                            { id: 2, x: 255, y: 325 },
+                            { id: 3, x: 200, y: 245 },
+                            { id: 4, x: 75,  y: 175 },
+                            { id: 5, x: 200, y: 155 },
+                            { id: 6, x: 325, y: 175 },
+                            { id: 7, x: 150, y: 115 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 200, y: 40 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 95,  y: 380 },
+                            { id: 2, x: 245, y: 385 },
+                            { id: 3, x: 65,  y: 265 },
+                            { id: 4, x: 150, y: 285 },
+                            { id: 5, x: 270, y: 295 },
+                            { id: 6, x: 110, y: 195 },
+                            { id: 7, x: 215, y: 205 },
+                            { id: 8, x: 185, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 120, y: 320 },
+                            { id: 2, x: 225, y: 325 },
+                            { id: 3, x: 175, y: 245 },
+                            { id: 4, x: 70,  y: 195 },
+                            { id: 5, x: 195, y: 155 },
+                            { id: 6, x: 315, y: 175 },
+                            { id: 7, x: 145, y: 115 },
+                            { id: 8, x: 195, y: 40  }
+                        ],
+                        ball: { x: 70, y: 195 }
+                    },
+                    targetZone: { x: 150, y: 285, r: 40, label: "Luk halvrummet" },
+                    failFeedback: "Du blev stående centralt! Forskyd med over i venstre halvrum for at dække pasningslinjen ind til F3."
+                },
+                {
+                    instruction: "Trin 2/5: F4 spiller op til F1 langs kanten, mens Spiller 3 presser! Sikr ryggen på Spiller 3.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 95,  y: 380 },
+                            { id: 2, x: 245, y: 385 },
+                            { id: 3, x: 65,  y: 265 },
+                            { id: 4, x: 150, y: 285 },
+                            { id: 5, x: 270, y: 295 },
+                            { id: 6, x: 110, y: 195 },
+                            { id: 7, x: 215, y: 205 },
+                            { id: 8, x: 185, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 120, y: 320 },
+                            { id: 2, x: 225, y: 325 },
+                            { id: 3, x: 175, y: 245 },
+                            { id: 4, x: 70,  y: 195 },
+                            { id: 5, x: 195, y: 155 },
+                            { id: 6, x: 315, y: 175 },
+                            { id: 7, x: 145, y: 115 },
+                            { id: 8, x: 195, y: 40  }
+                        ],
+                        ball: { x: 70, y: 195 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 90,  y: 390 },
+                            { id: 2, x: 235, y: 390 },
+                            { id: 3, x: 75,  y: 300 },
+                            { id: 4, x: 135, y: 335 },
+                            { id: 5, x: 255, y: 315 },
+                            { id: 6, x: 115, y: 225 },
+                            { id: 7, x: 215, y: 225 },
+                            { id: 8, x: 185, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 85,  y: 320 },
+                            { id: 2, x: 225, y: 340 },
+                            { id: 3, x: 175, y: 275 },
+                            { id: 4, x: 75,  y: 235 },
+                            { id: 5, x: 195, y: 180 },
+                            { id: 6, x: 310, y: 195 },
+                            { id: 7, x: 150, y: 140 },
+                            { id: 8, x: 195, y: 40  }
+                        ],
+                        ball: { x: 85, y: 320 }
+                    },
+                    targetZone: { x: 135, y: 335, r: 40, label: "Dækning bag presser" },
+                    failFeedback: "Når Spiller 3 presser F1, skal du falde skråt ned bagved så F1 ikke kan trække ind i banen."
+                },
+                {
+                    instruction: "Trin 3/5: F1 vender spillet tilbage via F3 mod midten! Forskyd hurtigt tilbage mod centrum.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 90,  y: 390 },
+                            { id: 2, x: 235, y: 390 },
+                            { id: 3, x: 75,  y: 300 },
+                            { id: 4, x: 135, y: 335 },
+                            { id: 5, x: 255, y: 315 },
+                            { id: 6, x: 115, y: 225 },
+                            { id: 7, x: 215, y: 225 },
+                            { id: 8, x: 185, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 85,  y: 320 },
+                            { id: 2, x: 225, y: 340 },
+                            { id: 3, x: 175, y: 275 },
+                            { id: 4, x: 75,  y: 235 },
+                            { id: 5, x: 195, y: 180 },
+                            { id: 6, x: 310, y: 195 },
+                            { id: 7, x: 150, y: 140 },
+                            { id: 8, x: 195, y: 40  }
+                        ],
+                        ball: { x: 85, y: 320 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 115, y: 390 },
+                            { id: 2, x: 265, y: 390 },
+                            { id: 3, x: 95,  y: 305 },
+                            { id: 4, x: 205, y: 320 },
+                            { id: 5, x: 295, y: 305 },
+                            { id: 6, x: 140, y: 225 },
+                            { id: 7, x: 245, y: 225 },
+                            { id: 8, x: 200, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 95,  y: 315 },
+                            { id: 2, x: 255, y: 335 },
+                            { id: 3, x: 200, y: 265 },
+                            { id: 4, x: 85,  y: 225 },
+                            { id: 5, x: 200, y: 175 },
+                            { id: 6, x: 315, y: 195 },
+                            { id: 7, x: 165, y: 140 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 200, y: 265 }
+                    },
+                    targetZone: { x: 205, y: 320, r: 40, label: "Beskyt centrum" },
+                    failFeedback: "Bolden er spillet ind centralt til F3 – du skal straks tilbage foran eget felt for at lukke af for skud og stikninger!"
+                },
+                {
+                    instruction: "Trin 4/5: F3 spiller ud til F2 på højrekanten! Forskyd med over og luk af for F2's indtræk.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 115, y: 390 },
+                            { id: 2, x: 265, y: 390 },
+                            { id: 3, x: 95,  y: 305 },
+                            { id: 4, x: 205, y: 320 },
+                            { id: 5, x: 295, y: 305 },
+                            { id: 6, x: 140, y: 225 },
+                            { id: 7, x: 245, y: 225 },
+                            { id: 8, x: 200, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 95,  y: 315 },
+                            { id: 2, x: 255, y: 335 },
+                            { id: 3, x: 200, y: 265 },
+                            { id: 4, x: 85,  y: 225 },
+                            { id: 5, x: 200, y: 175 },
+                            { id: 6, x: 315, y: 195 },
+                            { id: 7, x: 165, y: 140 },
+                            { id: 8, x: 200, y: 40  }
+                        ],
+                        ball: { x: 200, y: 265 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 145, y: 395 },
+                            { id: 2, x: 295, y: 385 },
+                            { id: 3, x: 130, y: 315 },
+                            { id: 4, x: 255, y: 335 },
+                            { id: 5, x: 315, y: 310 },
+                            { id: 6, x: 175, y: 230 },
+                            { id: 7, x: 275, y: 230 },
+                            { id: 8, x: 215, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 115, y: 315 },
+                            { id: 2, x: 305, y: 345 },
+                            { id: 3, x: 225, y: 275 },
+                            { id: 4, x: 105, y: 225 },
+                            { id: 5, x: 215, y: 175 },
+                            { id: 6, x: 325, y: 215 },
+                            { id: 7, x: 185, y: 140 },
+                            { id: 8, x: 205, y: 40  }
+                        ],
+                        ball: { x: 305, y: 345 }
+                    },
+                    targetZone: { x: 255, y: 335, r: 40, label: "Dæk højre halvrum" },
+                    failFeedback: "Hjælp Spiller 2 og 5 ved at forskyde over mod højre halvrum, så F2 ikke kan trække ind i banen."
+                },
+                {
+                    instruction: "Trin 5/5: Spiller 2 erobrer bolden! Gør dig spilbar i det frie rum centralt til omstilling.",
+                    duration: 3600,
+                    start: {
+                        attack: [
+                            { id: 1, x: 145, y: 395 },
+                            { id: 2, x: 295, y: 385 },
+                            { id: 3, x: 130, y: 315 },
+                            { id: 4, x: 255, y: 335 },
+                            { id: 5, x: 315, y: 310 },
+                            { id: 6, x: 175, y: 230 },
+                            { id: 7, x: 275, y: 230 },
+                            { id: 8, x: 215, y: 500 }
+                        ],
+                        defense: [
+                            { id: 1, x: 115, y: 315 },
+                            { id: 2, x: 305, y: 345 },
+                            { id: 3, x: 225, y: 275 },
+                            { id: 4, x: 105, y: 225 },
+                            { id: 5, x: 215, y: 175 },
+                            { id: 6, x: 325, y: 215 },
+                            { id: 7, x: 185, y: 140 },
+                            { id: 8, x: 205, y: 40  }
+                        ],
+                        ball: { x: 305, y: 345 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 145, y: 380 },
+                            { id: 2, x: 300, y: 360 },
+                            { id: 3, x: 115, y: 275 },
+                            { id: 4, x: 205, y: 290 },
+                            { id: 5, x: 325, y: 255 },
+                            { id: 6, x: 165, y: 190 },
+                            { id: 7, x: 265, y: 185 },
+                            { id: 8, x: 210, y: 495 }
+                        ],
+                        defense: [
+                            { id: 1, x: 125, y: 310 },
+                            { id: 2, x: 295, y: 335 },
+                            { id: 3, x: 225, y: 265 },
+                            { id: 4, x: 115, y: 215 },
+                            { id: 5, x: 215, y: 170 },
+                            { id: 6, x: 320, y: 205 },
+                            { id: 7, x: 185, y: 135 },
+                            { id: 8, x: 205, y: 40  }
+                        ],
+                        ball: { x: 205, y: 290 }
+                    },
+                    targetZone: { x: 205, y: 290, r: 42, label: "Spilbar til omstilling" },
+                    failFeedback: "Ved boldgevinst skal du straks træde fri i mellemrummet centralt, så vi kan vende spillet væk fra presset!"
+                }
+            ]
+        };
+    }
+
+    function getTemplateIndoor5v5Rotation() {
+        return {
+            docId: 'pos_indoor_5v5',
+            id: 3,
+            pitchType: 'indoor',
+            controlledPlayer: 4, // Pivot / bagerste stolpe
+            title: "Indendørs 5v5: Rotation & Bagerste Stolpe (5 trin)",
+            phases: [
+                {
+                    instruction: "Trin 1/5: Målmanden (1) sætter i gang til 2. Træk ud mod venstre side for at skabe plads i midten.",
+                    duration: 3400,
+                    start: {
+                        attack: [
+                            { id: 1, x: 200, y: 520 },
+                            { id: 2, x: 115, y: 455 },
+                            { id: 3, x: 295, y: 450 },
+                            { id: 4, x: 195, y: 310 },
+                            { id: 5, x: 255, y: 245 }
+                        ],
+                        defense: [
+                            { id: 1, x: 145, y: 395 },
+                            { id: 2, x: 255, y: 385 },
+                            { id: 3, x: 135, y: 265 },
+                            { id: 4, x: 265, y: 235 },
+                            { id: 5, x: 200, y: 45  }
+                        ],
+                        ball: { x: 200, y: 520 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 200, y: 515 },
+                            { id: 2, x: 100, y: 430 },
+                            { id: 3, x: 305, y: 430 },
+                            { id: 4, x: 115, y: 315 },
+                            { id: 5, x: 260, y: 235 }
+                        ],
+                        defense: [
+                            { id: 1, x: 125, y: 390 },
+                            { id: 2, x: 245, y: 375 },
+                            { id: 3, x: 135, y: 260 },
+                            { id: 4, x: 265, y: 225 },
+                            { id: 5, x: 200, y: 45  }
+                        ],
+                        ball: { x: 100, y: 430 }
+                    },
+                    targetZone: { x: 115, y: 315, r: 40, label: "Søg ud i venstre side" },
+                    failFeedback: "Træk ud mod venstre side så du åbner midten og giver Spiller 2 en fri pasningslinje langs banden."
+                },
+                {
+                    instruction: "Trin 2/5: Spiller 2 vender spillet på tværs til 3! Mød bolden kort i midten som mellemstation.",
+                    duration: 3400,
+                    start: {
+                        attack: [
+                            { id: 1, x: 200, y: 515 },
+                            { id: 2, x: 100, y: 430 },
+                            { id: 3, x: 305, y: 430 },
+                            { id: 4, x: 115, y: 315 },
+                            { id: 5, x: 260, y: 235 }
+                        ],
+                        defense: [
+                            { id: 1, x: 125, y: 390 },
+                            { id: 2, x: 245, y: 375 },
+                            { id: 3, x: 135, y: 260 },
+                            { id: 4, x: 265, y: 225 },
+                            { id: 5, x: 200, y: 45  }
+                        ],
+                        ball: { x: 100, y: 430 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 200, y: 510 },
+                            { id: 2, x: 95,  y: 405 },
+                            { id: 3, x: 315, y: 395 },
+                            { id: 4, x: 205, y: 335 },
+                            { id: 5, x: 275, y: 215 }
+                        ],
+                        defense: [
+                            { id: 1, x: 145, y: 380 },
+                            { id: 2, x: 270, y: 360 },
+                            { id: 3, x: 150, y: 250 },
+                            { id: 4, x: 270, y: 215 },
+                            { id: 5, x: 200, y: 45  }
+                        ],
+                        ball: { x: 315, y: 395 }
+                    },
+                    targetZone: { x: 205, y: 335, r: 40, label: "Støtte i midten" },
+                    failFeedback: "Søg ind i midten for at binde spillet sammen mellem venstre og højre side."
+                },
+                {
+                    instruction: "Trin 3/5: Spiller 3 dribler frem på højresiden! Stik dybt i venstre halvrum bag F3.",
+                    duration: 3500,
+                    start: {
+                        attack: [
+                            { id: 1, x: 200, y: 510 },
+                            { id: 2, x: 95,  y: 405 },
+                            { id: 3, x: 315, y: 395 },
+                            { id: 4, x: 205, y: 335 },
+                            { id: 5, x: 275, y: 215 }
+                        ],
+                        defense: [
+                            { id: 1, x: 145, y: 380 },
+                            { id: 2, x: 270, y: 360 },
+                            { id: 3, x: 150, y: 250 },
+                            { id: 4, x: 270, y: 215 },
+                            { id: 5, x: 200, y: 45  }
+                        ],
+                        ball: { x: 315, y: 395 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 200, y: 505 },
+                            { id: 2, x: 100, y: 375 },
+                            { id: 3, x: 320, y: 330 },
+                            { id: 4, x: 145, y: 215 },
+                            { id: 5, x: 280, y: 185 }
+                        ],
+                        defense: [
+                            { id: 1, x: 165, y: 360 },
+                            { id: 2, x: 285, y: 320 },
+                            { id: 3, x: 165, y: 225 },
+                            { id: 4, x: 275, y: 195 },
+                            { id: 5, x: 205, y: 45  }
+                        ],
+                        ball: { x: 320, y: 330 }
+                    },
+                    targetZone: { x: 145, y: 215, r: 40, label: "Dybdeløb i venstre" },
+                    failFeedback: "Stik frem i venstre halvrum så forsvaret skal dække hele banens bredde og ikke kan pakke sig i højre side."
+                },
+                {
+                    instruction: "Trin 4/5: Spiller 3 spiller bande med 5! Angrib bagerste stolpe i fuld fart!",
+                    duration: 3500,
+                    start: {
+                        attack: [
+                            { id: 1, x: 200, y: 505 },
+                            { id: 2, x: 100, y: 375 },
+                            { id: 3, x: 320, y: 330 },
+                            { id: 4, x: 145, y: 215 },
+                            { id: 5, x: 280, y: 185 }
+                        ],
+                        defense: [
+                            { id: 1, x: 165, y: 360 },
+                            { id: 2, x: 285, y: 320 },
+                            { id: 3, x: 165, y: 225 },
+                            { id: 4, x: 275, y: 195 },
+                            { id: 5, x: 205, y: 45  }
+                        ],
+                        ball: { x: 320, y: 330 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 200, y: 495 },
+                            { id: 2, x: 110, y: 340 },
+                            { id: 3, x: 320, y: 265 },
+                            { id: 4, x: 135, y: 115 },
+                            { id: 5, x: 275, y: 160 }
+                        ],
+                        defense: [
+                            { id: 1, x: 175, y: 340 },
+                            { id: 2, x: 285, y: 280 },
+                            { id: 3, x: 175, y: 190 },
+                            { id: 4, x: 270, y: 175 },
+                            { id: 5, x: 215, y: 40  }
+                        ],
+                        ball: { x: 320, y: 265 }
+                    },
+                    targetZone: { x: 135, y: 115, r: 40, label: "Bagerste stolpe" },
+                    failFeedback: "Klassisk indendørsløb: Du skal helt ned mod bagerste stolpe for at kunne modtage tværpasningen bag forsvaret!"
+                },
+                {
+                    instruction: "Trin 5/5: Tværpasningen kommer fra Spiller 3! Sæt indersiden på bolden mod mål!",
+                    duration: 3200,
+                    start: {
+                        attack: [
+                            { id: 1, x: 200, y: 495 },
+                            { id: 2, x: 110, y: 340 },
+                            { id: 3, x: 320, y: 265 },
+                            { id: 4, x: 135, y: 115 },
+                            { id: 5, x: 275, y: 160 }
+                        ],
+                        defense: [
+                            { id: 1, x: 175, y: 340 },
+                            { id: 2, x: 285, y: 280 },
+                            { id: 3, x: 175, y: 190 },
+                            { id: 4, x: 270, y: 175 },
+                            { id: 5, x: 215, y: 40  }
+                        ],
+                        ball: { x: 320, y: 265 }
+                    },
+                    end: {
+                        attack: [
+                            { id: 1, x: 200, y: 490 },
+                            { id: 2, x: 120, y: 320 },
+                            { id: 3, x: 315, y: 245 },
+                            { id: 4, x: 155, y: 85  },
+                            { id: 5, x: 265, y: 145 }
+                        ],
+                        defense: [
+                            { id: 1, x: 180, y: 325 },
+                            { id: 2, x: 280, y: 260 },
+                            { id: 3, x: 185, y: 165 },
+                            { id: 4, x: 265, y: 160 },
+                            { id: 5, x: 215, y: 40  }
+                        ],
+                        ball: { x: 185, y: 10 }
+                    },
+                    targetZone: { x: 155, y: 85, r: 42, label: "Afslutningszone" },
+                    failFeedback: "Træd et skridt ind foran mål for at styre bolden ind i det tomme mål!"
+                }
+            ]
+        };
+    }
+
+    // =========================================================================
+    // NORMALIZATION & DATA HELPERS
+    // =========================================================================
+    function normalizeSnapshot(rawSnap, fallbackSnap) {
+        if (!rawSnap || typeof rawSnap !== 'object') return deepClone(fallbackSnap);
+        if (Array.isArray(rawSnap.attack) && Array.isArray(rawSnap.defense)) {
+            return {
+                attack: rawSnap.attack.slice(0, MAX_PLAYERS).map((p, i) => ({
+                    id: i + 1,
+                    x: Number(p.x) || 200,
+                    y: Number(p.y) || 350
+                })),
+                defense: rawSnap.defense.slice(0, MAX_PLAYERS).map((p, i) => ({
+                    id: i + 1,
+                    x: Number(p.x) || 200,
+                    y: Number(p.y) || 250
+                })),
+                ball: rawSnap.ball ? { x: Number(rawSnap.ball.x) || 200, y: Number(rawSnap.ball.y) || 350 } : { x: 200, y: 350 }
+            };
+        }
+        return deepClone(fallbackSnap);
+    }
+
+    function normalizeScenario(raw, docIdOverride) {
+        const phasesRaw = Array.isArray(raw.phases) && raw.phases.length > 0
+            ? raw.phases
+            : [0, 1, 2, 3, 4].map(i => createBlankPhase(i, 8, 8, 2));
+
+        const firstAttackLen = (phasesRaw[0] && phasesRaw[0].start && Array.isArray(phasesRaw[0].start.attack))
+            ? phasesRaw[0].start.attack.length
+            : 8;
+
+        const controlledPlayer = clamp(
+            Number(raw.controlledPlayer || raw.actor) || 2,
+            1,
+            Math.max(1, firstAttackLen)
+        );
+
+        return {
+            docId: docIdOverride || raw.docId || `scen_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+            id: Number(raw.id) || 1,
+            pitchType: raw.pitchType === 'indoor' ? 'indoor' : 'outdoor',
+            controlledPlayer,
+            title: String(raw.title || 'Unavngivet Positionerings-øvelse'),
+            phases: phasesRaw.map((ph, idx) => {
+                const fallback = createBlankPhase(idx, firstAttackLen, 8, controlledPlayer);
+                const start = normalizeSnapshot(ph.start, fallback.start);
+                const end = normalizeSnapshot(ph.end || ph.autoEnd, start);
+                const tz = ph.targetZone || {};
+                const actorEnd = end.attack[controlledPlayer - 1] || end.attack[0] || { x: 200, y: 300 };
+
+                return {
+                    instruction: String(ph.instruction || `Trin ${idx + 1}`),
+                    duration: clamp(Number(ph.duration) || DEFAULT_STEP_DURATION, 1500, 10000),
+                    start,
+                    end,
+                    targetZone: {
+                        x: Number(tz.x) || actorEnd.x,
+                        y: Number(tz.y) || actorEnd.y,
+                        r: clamp(Number(tz.r) || 38, 20, 75),
+                        label: String(tz.label || `Zone ${idx + 1}`)
+                    },
+                    failFeedback: String(ph.failFeedback || fallback.failFeedback)
+                };
+            })
+        };
+    }
+
+    function getDefaultScenarios() {
+        if (Array.isArray(window.__EMBEDDED_SCENARIOS__) && window.__EMBEDDED_SCENARIOS__.length > 0) {
+            return window.__EMBEDDED_SCENARIOS__.map(s => normalizeScenario(s, s.docId));
+        }
+        return [
+            getTemplate8v8WidthAndSupport(),
+            getTemplate8v8DefensiveShift(),
+            getTemplateIndoor5v5Rotation()
+        ];
+    }
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let coachPin = String(window.__EMBEDDED_COACH_PIN__ || "1234");
+    let scenarios = getDefaultScenarios();
+    let overviewFilter = 'ALL';
+    let currentView = 'overview'; // 'overview' | 'play' | 'coach'
+
+    // Cloud / Firestore state
+    let db = null;
+    let auth = null;
+    let cloudAppId = 'taktiktavle-positioning-shared';
+    let activeFirebaseConfig = window.__EMBEDDED_FIREBASE_CONFIG__ || null;
+    let isCloudReady = false;
+
+    // Player live positioning gameplay state
+    let playState = {
+        active: false,
+        scen: null,
+        phaseIdx: 0,
+        status: 'READY', // READY | PLAYING | STEP_FLASH | FAILED | COMPLETE
+        stepStartTime: 0,
+        flashStartTime: 0,
+        userPos: { x: 200, y: 350 },
+        isDraggingUser: false,
+        snapshot: null,
+        pitchOverride: null,
+        particles: [],
+        rafId: null
+    };
+
+    // Coach editor state
+    let editingScenario = null;
+    let currentPhaseIdx = 0;
+    let editMode = 'start'; // 'start' | 'end'
+    let snapToGrid = true;
+    let hasUnsavedChanges = false;
+    let dragTarget = null;
+    let editorAnim = { active: false, startTime: 0 };
+
+    const playCanvas = document.getElementById('playCanvas');
+    const playCtx = playCanvas.getContext('2d');
+    const editorCanvas = document.getElementById('editorCanvas');
+    const editorCtx = editorCanvas.getContext('2d');
+
+    function setupHiDPICanvas(canvas, ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_W * dpr;
+        canvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    setupHiDPICanvas(playCanvas, playCtx);
+    setupHiDPICanvas(editorCanvas, editorCtx);
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        document.getElementById('toast-icon').textContent = icon;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function updateCloudBadge(text, colorClass) {
+        const badge = document.getElementById('cloud-status-badge');
+        if (!badge) return;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass}"></span> ${text}`;
+    }
+
+    // =========================================================================
+    // FIREBASE CLOUD INITIALIZATION (OPTIONAL LIVE SYNC)
+    // =========================================================================
+    async function initCloudConnection(customConfigObj) {
+        try {
+            let cfg = customConfigObj || activeFirebaseConfig;
+            if (!cfg && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                if (typeof __app_id !== 'undefined' && __app_id) {
+                    cloudAppId = __app_id;
+                }
+            }
+
+            if (!cfg || !cfg.apiKey) {
+                isCloudReady = false;
+                updateCloudBadge(`${scenarios.length} øvelser klar`, 'bg-emerald-400');
+                renderOverviewGrid();
+                return false;
+            }
+
+            activeFirebaseConfig = cfg;
+            const app = initializeApp(cfg, `taktik_pos_${Date.now()}`);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                if (!user) return;
+                isCloudReady = true;
+                updateCloudBadge('Sky forbundet', 'bg-emerald-400');
+                const pill = document.getElementById('firebase-conn-pill');
+                if (pill) {
+                    pill.textContent = 'Forbundet ✓';
+                    pill.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold';
+                }
+
+                const scenCol = collection(db, 'artifacts', cloudAppId, 'public', 'data', 'positioning_scenarios');
+                onSnapshot(scenCol, async (snap) => {
+                    if (snap.empty) {
+                        await seedDefaultScenarios();
+                        return;
+                    }
+                    const loaded = [];
+                    snap.forEach(docSnap => {
+                        loaded.push(normalizeScenario(docSnap.data(), docSnap.id));
+                    });
+                    loaded.sort((a, b) => (a.id - b.id) || a.title.localeCompare(b.title));
+                    scenarios = loaded;
+                    renderOverviewGrid();
+                    if (currentView === 'coach') {
+                        renderCoachScenarioStrip();
+                    }
+                }, () => renderOverviewGrid());
+
+                const metaDoc = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'settings', 'coachMeta');
+                onSnapshot(metaDoc, (docSnap) => {
+                    if (docSnap.exists() && docSnap.data().pin) {
+                        coachPin = String(docSnap.data().pin);
+                    }
+                }, () => {});
+            });
+            return true;
+        } catch (err) {
+            isCloudReady = false;
+            renderOverviewGrid();
+            return false;
+        }
+    }
+
+    async function seedDefaultScenarios() {
+        const defaults = [
+            getTemplate8v8WidthAndSupport(),
+            getTemplate8v8DefensiveShift(),
+            getTemplateIndoor5v5Rotation()
+        ];
+        scenarios = defaults.map(s => normalizeScenario(s, s.docId));
+        renderOverviewGrid();
+
+        if (isCloudReady && db) {
+            for (const s of scenarios) {
+                const ref = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'positioning_scenarios', s.docId);
+                await setDoc(ref, s);
+            }
+        }
+    }
+
+    async function persistScenario(scenObj) {
+        const clean = normalizeScenario(scenObj, scenObj.docId);
+        const idx = scenarios.findIndex(s => s.docId === clean.docId);
+        if (idx >= 0) scenarios[idx] = clean;
+        else scenarios.push(clean);
+        scenarios.sort((a, b) => (a.id - b.id) || a.title.localeCompare(b.title));
+
+        if (isCloudReady && db) {
+            const ref = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'positioning_scenarios', clean.docId);
+            await setDoc(ref, clean);
+        }
+        return clean;
+    }
+
+    async function removeScenarioFromStore(docId) {
+        scenarios = scenarios.filter(s => s.docId !== docId);
+        if (isCloudReady && db) {
+            const ref = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'positioning_scenarios', docId);
+            await deleteDoc(ref);
+        }
+    }
+
+    // =========================================================================
+    // PITCH & ENTITY DRAWING
+    // =========================================================================
+    function getScenarioFormatLabel(scen) {
+        const start = scen && scen.phases && scen.phases[0] && scen.phases[0].start;
+        if (!start) return '8v8';
+        return `${start.attack.length}v${start.defense.length}`;
+    }
+
+    function drawField(ctx, showGrid = false, isIndoor = false) {
+        if (isIndoor) {
+            for (let i = 0; i < LOGICAL_H; i += 36) {
+                ctx.fillStyle = (i / 36) % 2 === 0 ? '#e3b26f' : '#d9a45b';
+                ctx.fillRect(0, i, LOGICAL_W, 36);
+            }
+            ctx.strokeStyle = 'rgba(120, 53, 15, 0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let y = 18; y < LOGICAL_H; y += 18) {
+                ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y);
+            }
+            for (let x = 40; x < LOGICAL_W; x += 40) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H);
+            }
+            ctx.stroke();
+        } else {
+            for (let i = 0; i < LOGICAL_H; i += 40) {
+                ctx.fillStyle = (i / 40) % 2 === 0 ? '#4ade80' : '#22c55e';
+                ctx.fillRect(0, i, LOGICAL_W, 40);
+            }
+        }
+
+        if (showGrid) {
+            ctx.strokeStyle = isIndoor ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = 20; x < LOGICAL_W; x += 20) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H);
+            }
+            for (let y = 20; y < LOGICAL_H; y += 20) {
+                ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y);
+            }
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(12, 12, LOGICAL_W - 24, LOGICAL_H - 24);
+
+        // Halfway line & center circle
+        ctx.beginPath();
+        ctx.moveTo(12, 340);
+        ctx.lineTo(LOGICAL_W - 12, 340);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(LOGICAL_W / 2, 340, 48, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        if (isIndoor) {
+            ctx.beginPath();
+            ctx.arc(200, 12, 115, 0.04 * Math.PI, 0.96 * Math.PI);
+            ctx.stroke();
+
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.arc(200, 12, 155, 0.06 * Math.PI, 0.94 * Math.PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        } else {
+            const boxTop = 12;
+            const boxHeight = 115;
+            const boxBottom = boxTop + boxHeight;
+            const spotY = 90;
+            const arcRadius = 62;
+
+            ctx.beginPath();
+            ctx.rect(75, boxTop, 250, boxHeight);
+            ctx.rect(130, boxTop, 140, 40);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(200, spotY, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            const startAngle = Math.asin((boxBottom - spotY) / arcRadius);
+            ctx.beginPath();
+            ctx.arc(200, spotY, arcRadius, startAngle, Math.PI - startAngle);
+            ctx.stroke();
+        }
+
+        // Top Goal & net
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(150, 0, 100, 14);
+        ctx.strokeStyle = isIndoor ? '#ef4444' : '#94a3b8';
+        ctx.lineWidth = isIndoor ? 1.5 : 1;
+        ctx.beginPath();
+        for (let i = 150; i <= 250; i += 10) {
+            ctx.moveTo(i, 0); ctx.lineTo(i, 14);
+        }
+        for (let i = 0; i <= 14; i += 5) {
+            ctx.moveTo(150, i); ctx.lineTo(250, i);
+        }
+        ctx.stroke();
+    }
+
+    function drawPlayer(ctx, x, y, color, text, isControlled, options = {}) {
+        const { alpha = 1, size = 12.5, pulseAura = true, isDragging = false } = options;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (isControlled && alpha === 1) {
+            const pulse = pulseAura ? Math.sin(Date.now() / 140) * 2.5 : 0;
+            ctx.beginPath();
+            ctx.arc(x, y, size + 7 + pulse, 0, Math.PI * 2);
+            ctx.fillStyle = isDragging ? 'rgba(250, 204, 21, 0.85)' : 'rgba(253, 224, 71, 0.65)';
+            ctx.fill();
+
+            // Outer dashed control ring so user clearly sees which player is draggable
+            ctx.beginPath();
+            ctx.arc(x, y, size + 10.5 + pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Drop shadow
+        ctx.beginPath();
+        ctx.arc(x, y + 3.5, size, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        ctx.fill();
+
+        // Circle body
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = isControlled ? '#fef08a' : '#ffffff';
+        ctx.lineWidth = isControlled ? 2.6 : 2;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = '#ffffff';
+        ctx.font = text.length > 1 ? 'bold 9.5px Inter, sans-serif' : 'bold 11.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+
+        ctx.restore();
+    }
+
+    function drawBall(ctx, x, y, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 2, 5.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 5.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // stateMode: 'neutral' | 'inside' | 'success' | 'fail'
+    function drawTargetZone(ctx, z, stateMode = 'neutral', pulse = true, revealAlpha = 1) {
+        const p = pulse ? Math.sin(Date.now() / 190) * 2 : 0;
+        ctx.save();
+        ctx.globalAlpha = clamp(revealAlpha, 0, 1);
+
+        let strokeCol = 'rgba(253, 224, 71, 0.95)';
+        let fillCol = 'rgba(253, 224, 71, 0.18)';
+        let badgeBg = 'rgba(15, 23, 42, 0.85)';
+        let badgeText = '#fef08a';
+
+        if (stateMode === 'inside' || stateMode === 'success') {
+            strokeCol = '#10b981';
+            fillCol = stateMode === 'success' ? 'rgba(16, 185, 129, 0.44)' : 'rgba(16, 185, 129, 0.28)';
+            badgeBg = '#065f46';
+            badgeText = '#ffffff';
+        } else if (stateMode === 'fail') {
+            strokeCol = '#ef4444';
+            fillCol = 'rgba(239, 68, 68, 0.38)';
+            badgeBg = '#991b1b';
+            badgeText = '#ffffff';
+        }
+
+        // Expanding radar ring on reveal
+        if (stateMode === 'success' || stateMode === 'fail') {
+            const wave = ((Date.now() % 900) / 900) * 14;
+            ctx.beginPath();
+            ctx.arc(z.x, z.y, z.r + wave, 0, Math.PI * 2);
+            ctx.strokeStyle = strokeCol;
+            ctx.globalAlpha = clamp(revealAlpha * (1 - wave / 14) * 0.7, 0, 1);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.globalAlpha = clamp(revealAlpha, 0, 1);
+        }
+
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.r + p, 0, Math.PI * 2);
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = stateMode === 'neutral' ? 3 : 4;
+        ctx.setLineDash(stateMode === 'success' || stateMode === 'fail' ? [] : [7, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Center crosshair dot
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = strokeCol;
+        ctx.fill();
+
+        if (z.label) {
+            ctx.font = 'bold 10.5px Inter, sans-serif';
+            const textWidth = ctx.measureText(z.label).width;
+            const boxW = textWidth + 12;
+            const boxH = 18;
+            // If failed, place label above the circle so the bottom explanation card doesn't cover it
+            const labelY = stateMode === 'fail'
+                ? clamp(z.y - z.r - 13, 14, LOGICAL_H - 12)
+                : clamp(z.y + z.r + 13, 14, LOGICAL_H - 12);
+
+            ctx.fillStyle = badgeBg;
+            ctx.beginPath();
+            ctx.roundRect(z.x - boxW / 2, labelY - boxH / 2, boxW, boxH, 6);
+            ctx.fill();
+
+            ctx.fillStyle = badgeText;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(z.label, z.x, labelY + 0.5);
+        }
+
+        ctx.restore();
+    }
+
+    function drawDashedArrow(ctx, from, to, color, stopOffset = 14) {
+        const d = dist(from, to);
+        if (d < 8) return;
+
+        const angle = Math.atan2(to.y - from.y, to.x - from.x);
+        const startX = from.x + Math.cos(angle) * 7;
+        const startY = from.y + Math.sin(angle) * 7;
+        const endX = to.x - Math.cos(angle) * Math.min(stopOffset, d * 0.4);
+        const endY = to.y - Math.sin(angle) * Math.min(stopOffset, d * 0.4);
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        const headLen = 8;
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function interpolateSnapshots(startSnap, endSnap, t, overrideUserPos = null, controlledPlayerId = -1) {
+        return {
+            attack: startSnap.attack.map((p, i) => {
+                if (overrideUserPos && p.id === controlledPlayerId) {
+                    return { id: p.id, x: overrideUserPos.x, y: overrideUserPos.y };
+                }
+                const target = endSnap.attack[i] || p;
+                return { id: p.id, x: lerp(p.x, target.x, t), y: lerp(p.y, target.y, t) };
+            }),
+            defense: startSnap.defense.map((p, i) => {
+                const target = endSnap.defense[i] || p;
+                return { id: p.id, x: lerp(p.x, target.x, t), y: lerp(p.y, target.y, t) };
+            }),
+            ball: {
+                x: lerp(startSnap.ball.x, endSnap.ball.x, t),
+                y: lerp(startSnap.ball.y, endSnap.ball.y, t)
+            }
+        };
+    }
+
+    function renderSnapshot(ctx, snap, activeActorId, showAura = true, options = {}) {
+        const { alpha = 1, pulseAura = true, isDragging = false } = options;
+        snap.defense.forEach((d, idx) => {
+            drawPlayer(ctx, d.x, d.y, DEFENSE_COLORS[idx % DEFENSE_COLORS.length], `F${d.id}`, false, { alpha, pulseAura });
+        });
+        snap.attack.forEach((a, idx) => {
+            const isActor = showAura && activeActorId > 0 && a.id === activeActorId;
+            drawPlayer(ctx, a.x, a.y, ATTACK_COLORS[idx % ATTACK_COLORS.length], String(a.id), isActor, {
+                alpha,
+                pulseAura,
+                isDragging: isActor && isDragging
+            });
+        });
+        drawBall(ctx, snap.ball.x, snap.ball.y, alpha);
+    }
+
+    function getCanvasCoords(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+        };
+    }
+
+    // =========================================================================
+    // VIEW SWITCHING
+    // =========================================================================
+    function switchView(viewName) {
+        currentView = viewName;
+        document.getElementById('view-overview').classList.toggle('hidden', viewName !== 'overview');
+        document.getElementById('view-play').classList.toggle('hidden', viewName !== 'play');
+        document.getElementById('view-coach').classList.toggle('hidden', viewName !== 'coach');
+
+        if (viewName !== 'play') {
+            playState.active = false;
+            if (playState.rafId) {
+                cancelAnimationFrame(playState.rafId);
+                playState.rafId = null;
+            }
+        }
+        if (viewName === 'overview') {
+            renderOverviewGrid();
+        }
+    }
+
+    // =========================================================================
+    // VIEW 1: PLAYER OVERVIEW GRID & THUMBNAILS
+    // =========================================================================
+    function renderThumbnailCanvas(canvas, scen) {
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_W * dpr;
+        canvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        drawField(ctx, false, scen.pitchType === 'indoor');
+        const firstPhase = scen.phases && scen.phases[0];
+        if (firstPhase && firstPhase.start) {
+            // Keep target zone hidden on overview thumbnails so players cannot pre-peek the answer!
+            renderSnapshot(ctx, firstPhase.start, scen.controlledPlayer, true, { alpha: 1, pulseAura: false });
+        }
+    }
+
+    function renderOverviewGrid() {
+        const loadingEl = document.getElementById('overview-loading');
+        const gridEl = document.getElementById('scenarios-grid');
+        const countAllEl = document.getElementById('count-all');
+
+        if (loadingEl) loadingEl.classList.add('hidden');
+        if (!gridEl) return;
+
+        countAllEl.textContent = scenarios.length;
+
+        const filtered = scenarios.filter(scen => {
+            const fmt = getScenarioFormatLabel(scen);
+            if (overviewFilter === 'ALL') return true;
+            if (overviewFilter === '8v8') return fmt === '8v8';
+            if (overviewFilter === '5v5') return fmt === '5v5';
+            if (overviewFilter === 'INDOOR') return scen.pitchType === 'indoor';
+            if (overviewFilter === 'SMALL') return fmt !== '8v8' && fmt !== '5v5';
+            return true;
+        });
+
+        gridEl.innerHTML = '';
+        gridEl.classList.remove('hidden');
+        gridEl.classList.add('grid');
+
+        if (filtered.length === 0) {
+            gridEl.innerHTML = `
+                <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm">
+                    <p class="text-3xl mb-2">🎯</p>
+                    <h3 class="text-base font-extrabold text-slate-800">Ingen øvelser i denne kategori</h3>
+                    <p class="text-xs text-slate-500 mt-1">Vælg "Alle" øverst eller opret en ny øvelse i Coach Mode.</p>
+                </div>
+            `;
+            return;
+        }
+
+        filtered.forEach(scen => {
+            const fmt = getScenarioFormatLabel(scen);
+            const isIndoor = scen.pitchType === 'indoor';
+            const stepsCount = scen.phases ? scen.phases.length : 5;
+            const firstInstr = (scen.phases && scen.phases[0] && scen.phases[0].instruction) || '';
+
+            const card = document.createElement('article');
+            card.className = 'bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer group';
+
+            card.innerHTML = `
+                <div class="relative w-full aspect-[400/330] ${isIndoor ? 'bg-amber-300' : 'bg-emerald-400'} overflow-hidden border-b border-slate-100">
+                    <canvas class="thumb-canvas w-full h-full object-cover object-top block"></canvas>
+                    <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                        <span class="px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-xs font-extrabold backdrop-blur-sm shadow">
+                            ${fmt}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold backdrop-blur-sm shadow">
+                            Spiller ${scen.controlledPlayer}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-white/90 text-slate-800 text-xs font-bold backdrop-blur-sm shadow">
+                            ${stepsCount} trin
+                        </span>
+                        ${isIndoor ? `<span class="px-2.5 py-1 rounded-full bg-amber-600 text-white text-xs font-extrabold backdrop-blur-sm shadow">🏟️ Indendørs</span>` : ''}
+                    </div>
+                </div>
+                <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 group-hover:text-blue-600 transition leading-snug">
+                            ${escapeHTML(scen.title)}
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+                            ${escapeHTML(firstInstr)}
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <span class="text-[11px] font-bold text-slate-400">Øvelse #${scen.id}</span>
+                        <span class="px-4 py-2 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition">
+                            Start træning →
+                        </span>
+                    </div>
+                </div>
+            `;
+
+            const thumbCanvas = card.querySelector('.thumb-canvas');
+            renderThumbnailCanvas(thumbCanvas, scen);
+
+            card.addEventListener('click', () => startPlayerScenario(scen));
+            gridEl.appendChild(card);
+        });
+    }
+
+    function escapeHTML(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            overviewFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-pill').forEach(b => {
+                const active = b.dataset.filter === overviewFilter;
+                b.className = active
+                    ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900 text-white shadow-sm cursor-pointer'
+                    : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer';
+            });
+            renderOverviewGrid();
+        });
+    });
+
+    // =========================================================================
+    // VIEW 2: PLAYER LIVE POSITIONING GAMEPLAY
+    // =========================================================================
+    function isPlayPitchIndoor() {
+        if (playState.pitchOverride !== null) return playState.pitchOverride === 'indoor';
+        return !!(playState.scen && playState.scen.pitchType === 'indoor');
+    }
+
+    function updatePlayPitchButton() {
+        const btn = document.getElementById('btn-play-toggle-pitch');
+        if (!btn) return;
+        const indoor = isPlayPitchIndoor();
+        btn.textContent = indoor ? '🏟️ Indendørs' : '🌿 Udendørs';
+        btn.className = indoor
+            ? 'px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-extrabold transition cursor-pointer'
+            : 'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-extrabold transition cursor-pointer';
+    }
+
+    document.getElementById('btn-play-toggle-pitch').addEventListener('click', () => {
+        playState.pitchOverride = isPlayPitchIndoor() ? 'outdoor' : 'indoor';
+        updatePlayPitchButton();
+    });
+
+    function startPlayerScenario(scen) {
+        setupHiDPICanvas(playCanvas, playCtx);
+        playState.scen = normalizeScenario(scen, scen.docId);
+        playState.phaseIdx = 0;
+        playState.active = true;
+        playState.pitchOverride = null;
+        playState.isDraggingUser = false;
+
+        const fmt = getScenarioFormatLabel(playState.scen);
+        document.getElementById('play-team-badge').textContent = fmt;
+        document.getElementById('play-scen-title').textContent = playState.scen.title;
+        document.getElementById('play-legend-actor').textContent = String(playState.scen.controlledPlayer);
+        document.getElementById('play-actor-badge').innerHTML = `<span>🟡</span> Du styrer Spiller ${playState.scen.controlledPlayer}`;
+        updatePlayPitchButton();
+
+        switchView('play');
+        prepareReadyScreen();
+        if (!playState.rafId) {
+            playState.rafId = requestAnimationFrame(renderPlayLoop);
+        }
+    }
+
+    function updatePlayProgressUI(failedIdx = -1) {
+        const total = playState.scen.phases.length;
+        document.getElementById('play-step-label').textContent = `Trin ${playState.phaseIdx + 1} af ${total}`;
+
+        const pillsWrap = document.getElementById('play-step-pills');
+        pillsWrap.innerHTML = '';
+        playState.scen.phases.forEach((_, idx) => {
+            const pill = document.createElement('span');
+            pill.textContent = `${idx + 1}`;
+            if (idx === failedIdx) {
+                pill.className = 'w-6 h-6 rounded-full bg-red-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-sm';
+            } else if (idx < playState.phaseIdx || playState.status === 'COMPLETE') {
+                pill.className = 'w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-sm';
+            } else if (idx === playState.phaseIdx) {
+                pill.className = 'w-6 h-6 rounded-full bg-slate-900 text-amber-300 text-[11px] font-extrabold flex items-center justify-center shadow-sm ring-2 ring-amber-400';
+            } else {
+                pill.className = 'w-6 h-6 rounded-full bg-slate-100 text-slate-400 text-[11px] font-bold flex items-center justify-center';
+            }
+            pillsWrap.appendChild(pill);
+        });
+
+        const dotsWrap = document.getElementById('play-dots');
+        dotsWrap.innerHTML = '';
+        playState.scen.phases.forEach((_, idx) => {
+            const d = document.createElement('div');
+            d.className = 'sim-dot' + (
+                idx === failedIdx ? ' failed' :
+                (idx < playState.phaseIdx || playState.status === 'COMPLETE') ? ' filled' :
+                idx === playState.phaseIdx ? ' current' : ''
+            );
+            dotsWrap.appendChild(d);
+        });
+    }
+
+    function prepareReadyScreen() {
+        playState.phaseIdx = 0;
+        playState.status = 'READY';
+        playState.particles = [];
+        const ph0 = playState.scen.phases[0];
+        const actorObj = ph0.start.attack[playState.scen.controlledPlayer - 1] || ph0.start.attack[0];
+        playState.userPos = actorObj ? { x: actorObj.x, y: actorObj.y } : { x: 200, y: 350 };
+        playState.snapshot = interpolateSnapshots(ph0.start, ph0.end, 0, playState.userPos, playState.scen.controlledPlayer);
+
+        document.getElementById('play-banner-text').textContent = ph0.instruction;
+        document.getElementById('play-timer-bar').style.width = '0%';
+        document.getElementById('play-zone-status').textContent = 'Klar til start';
+        document.getElementById('play-zone-status').className = 'text-slate-500';
+
+        updatePlayProgressUI();
+
+        const overlay = document.getElementById('play-result-screen');
+        overlay.classList.remove('fail-reveal');
+        document.getElementById('play-result-icon').textContent = '🎯';
+        document.getElementById('play-result-title').textContent = `Styr Spiller ${playState.scen.controlledPlayer} i ${playState.scen.phases.length} trin`;
+        document.getElementById('play-result-title').style.color = '#0f172a';
+        document.getElementById('play-result-text').textContent = `Målzonen er usynlig under spillet, så du selv skal læse banen! Træk Spiller ${playState.scen.controlledPlayer} i position, mens tiden løber.`;
+        const btn = document.getElementById('play-btn-next');
+        btn.textContent = '▶️ Start øvelse';
+        btn.className = 'sim-btn sim-btn-primary';
+        document.getElementById('play-btn-back-list').classList.add('hidden');
+        overlay.classList.add('active');
+    }
+
+    function beginLiveRunFromStep0() {
+        playState.phaseIdx = 0;
+        const ph0 = playState.scen.phases[0];
+        const actorObj = ph0.start.attack[playState.scen.controlledPlayer - 1] || ph0.start.attack[0];
+        playState.userPos = actorObj ? { x: actorObj.x, y: actorObj.y } : { x: 200, y: 350 };
+        playState.isDraggingUser = false;
+        playState.particles = [];
+        const overlay = document.getElementById('play-result-screen');
+        overlay.classList.remove('active', 'fail-reveal');
+        startLiveStep(0);
+    }
+
+    function startLiveStep(idx) {
+        playState.phaseIdx = idx;
+        playState.status = 'PLAYING';
+        playState.stepStartTime = 0;
+        const ph = playState.scen.phases[idx];
+        document.getElementById('play-banner-text').textContent = ph.instruction;
+        document.getElementById('play-timer-bar').style.width = '0%';
+        updatePlayProgressUI();
+    }
+
+    function isUserInsideTargetZone(ph) {
+        const tz = ph.targetZone;
+        // Player circle radius (12.5px) overlaps nicely with target circle radius
+        return dist(playState.userPos, { x: tz.x, y: tz.y }) <= tz.r + 6;
+    }
+
+    function handleStepFail(ph) {
+        playState.status = 'FAILED';
+        playState.isDraggingUser = false;
+        updatePlayProgressUI(playState.phaseIdx);
+
+        const statusEl = document.getElementById('play-zone-status');
+        statusEl.textContent = '❌ Ude af position';
+        statusEl.className = 'text-red-600';
+
+        const overlay = document.getElementById('play-result-screen');
+        overlay.classList.add('fail-reveal');
+
+        document.getElementById('play-result-icon').textContent = '❌';
+        document.getElementById('play-result-title').textContent = `Ude af position i trin ${playState.phaseIdx + 1}!`;
+        document.getElementById('play-result-title').style.color = '#b91c1c';
+        document.getElementById('play-result-text').textContent = ph.failFeedback || 'Du befandt dig uden for den rigtige zone, da tiden løb ud. Se den røde cirkel på banen og prøv igen!';
+
+        const btn = document.getElementById('play-btn-next');
+        btn.textContent = '🔄 Start forfra (Trin 1)';
+        btn.className = 'sim-btn sim-btn-action';
+        document.getElementById('play-btn-back-list').classList.remove('hidden');
+        overlay.classList.add('active');
+    }
+
+    function handleScenarioComplete() {
+        playState.status = 'COMPLETE';
+        playState.isDraggingUser = false;
+        updatePlayProgressUI();
+        spawnConfetti(playState);
+
+        const statusEl = document.getElementById('play-zone-status');
+        statusEl.textContent = '🏆 Gennemført!';
+        statusEl.className = 'text-emerald-700';
+
+        const overlay = document.getElementById('play-result-screen');
+        overlay.classList.remove('fail-reveal');
+
+        document.getElementById('play-result-icon').textContent = '🏆⚽';
+        document.getElementById('play-result-title').textContent = 'Perfekt Positionering!';
+        document.getElementById('play-result-title').style.color = '#15803d';
+        document.getElementById('play-result-text').textContent = `Stærkt læst! Du placerede Spiller ${playState.scen.controlledPlayer} helt rigtigt gennem alle ${playState.scen.phases.length} trin.`;
+
+        const btn = document.getElementById('play-btn-next');
+        btn.textContent = '🔁 Spil øvelsen igen';
+        btn.className = 'sim-btn sim-btn-success';
+        document.getElementById('play-btn-back-list').classList.remove('hidden');
+        overlay.classList.add('active');
+    }
+
+    function spawnConfetti(stateObj) {
+        const cols = ['#fde047', '#3b82f6', '#ef4444', '#10b981'];
+        stateObj.particles = Array.from({ length: 85 }, () => ({
+            x: 200 + (Math.random() - 0.5) * 60,
+            y: 260,
+            vx: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 1) * 10 - 2,
+            size: Math.random() * 6 + 4,
+            color: cols[Math.floor(Math.random() * cols.length)]
+        }));
+    }
+
+    function renderPlayLoop(timestamp) {
+        if (!playState.active) return;
+        const ph = playState.scen.phases[playState.phaseIdx];
+        const indoor = isPlayPitchIndoor();
+        const insideNow = isUserInsideTargetZone(ph);
+
+        if (playState.status === 'PLAYING') {
+            if (!playState.stepStartTime) playState.stepStartTime = timestamp;
+            const elapsed = timestamp - playState.stepStartTime;
+            const dur = ph.duration || DEFAULT_STEP_DURATION;
+            const rawT = Math.min(elapsed / dur, 1);
+
+            document.getElementById('play-timer-bar').style.width = `${Math.round(rawT * 100)}%`;
+            const statusEl = document.getElementById('play-zone-status');
+            // Do not leak whether player is inside the hidden target zone during active play
+            statusEl.textContent = '🧠 Læs spillet og træk spilleren';
+            statusEl.className = 'text-slate-600';
+
+            playState.snapshot = interpolateSnapshots(
+                ph.start,
+                ph.end,
+                easeInOutQuad(rawT),
+                playState.userPos,
+                playState.scen.controlledPlayer
+            );
+
+            if (rawT >= 1) {
+                if (insideNow) {
+                    const isLast = playState.phaseIdx === playState.scen.phases.length - 1;
+                    if (isLast) {
+                        handleScenarioComplete();
+                    } else {
+                        playState.status = 'STEP_FLASH';
+                        playState.flashStartTime = timestamp;
+                    }
+                } else {
+                    handleStepFail(ph);
+                }
+            }
+        } else if (playState.status === 'STEP_FLASH') {
+            const flashElapsed = timestamp - playState.flashStartTime;
+            const statusEl = document.getElementById('play-zone-status');
+            statusEl.textContent = '✅ Rigtig position!';
+            statusEl.className = 'text-emerald-700';
+
+            playState.snapshot = interpolateSnapshots(
+                ph.start,
+                ph.end,
+                1,
+                playState.userPos,
+                playState.scen.controlledPlayer
+            );
+            if (flashElapsed >= STEP_REVEAL_DURATION) {
+                startLiveStep(playState.phaseIdx + 1);
+            }
+        } else if (playState.status === 'READY') {
+            playState.snapshot = interpolateSnapshots(
+                ph.start,
+                ph.end,
+                0,
+                playState.userPos,
+                playState.scen.controlledPlayer
+            );
+        }
+
+        // Draw pitch
+        playCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+        drawField(playCtx, false, indoor);
+
+        // =========================================================================
+        // GOAL CIRCLE VISIBILITY RULE:
+        // - Invisible during READY & PLAYING so the player must think for themselves.
+        // - Briefly visible when the step timer finishes (STEP_FLASH) or COMPLETE.
+        // - Remains visible in red on FAILED with the explanation overlay.
+        // =========================================================================
+        if (playState.status === 'STEP_FLASH') {
+            const flashElapsed = timestamp - playState.flashStartTime;
+            // Smooth quick fade-in and fade-out during the brief reveal window
+            const fadeIn = Math.min(flashElapsed / 180, 1);
+            const fadeOut = Math.min((STEP_REVEAL_DURATION - flashElapsed) / 250, 1);
+            const revealAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+            drawTargetZone(playCtx, ph.targetZone, 'success', false, revealAlpha);
+        } else if (playState.status === 'COMPLETE') {
+            drawTargetZone(playCtx, ph.targetZone, 'success', false, 1);
+        } else if (playState.status === 'FAILED') {
+            drawTargetZone(playCtx, ph.targetZone, 'fail', true, 1);
+            // Draw a subtle dashed line showing where the player stood vs. where the goal circle was
+            drawDashedArrow(playCtx, playState.userPos, ph.targetZone, 'rgba(239, 68, 68, 0.9)', ph.targetZone.r * 0.75);
+        }
+
+        if (playState.snapshot) {
+            renderSnapshot(playCtx, playState.snapshot, playState.scen.controlledPlayer, true, {
+                alpha: 1,
+                pulseAura: playState.status === 'PLAYING',
+                isDragging: playState.isDraggingUser
+            });
+        }
+
+        if (playState.status === 'COMPLETE') {
+            playState.particles.forEach(pt => {
+                playCtx.fillStyle = pt.color;
+                playCtx.fillRect(pt.x, pt.y, pt.size, pt.size);
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vy += 0.1;
+            });
+        }
+
+        playState.rafId = requestAnimationFrame(renderPlayLoop);
+    }
+
+    // Player live drag interaction on playCanvas
+    function onPlayPointerDown(e) {
+        if (playState.status !== 'PLAYING' && playState.status !== 'STEP_FLASH') return;
+        const pt = getCanvasCoords(playCanvas, e);
+        // Generous hit radius (34px) for smooth mobile & desktop grabbing
+        if (dist(pt, playState.userPos) <= 34) {
+            if (e.cancelable) e.preventDefault();
+            playState.isDraggingUser = true;
+            playCanvas.style.cursor = 'grabbing';
+        }
+    }
+
+    function onPlayPointerMove(e) {
+        if (!playState.active) return;
+        const pt = getCanvasCoords(playCanvas, e);
+        if (playState.isDraggingUser && (playState.status === 'PLAYING' || playState.status === 'STEP_FLASH')) {
+            if (e.cancelable) e.preventDefault();
+            playState.userPos.x = clamp(pt.x, 16, LOGICAL_W - 16);
+            playState.userPos.y = clamp(pt.y, 16, LOGICAL_H - 16);
+        } else if (playState.status === 'PLAYING') {
+            playCanvas.style.cursor = dist(pt, playState.userPos) <= 34 ? 'grab' : 'default';
+        }
+    }
+
+    function onPlayPointerUp() {
+        if (playState.isDraggingUser) {
+            playState.isDraggingUser = false;
+            playCanvas.style.cursor = 'grab';
+        }
+    }
+
+    playCanvas.addEventListener('mousedown', onPlayPointerDown);
+    window.addEventListener('mousemove', onPlayPointerMove);
+    window.addEventListener('mouseup', onPlayPointerUp);
+    playCanvas.addEventListener('touchstart', onPlayPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPlayPointerMove, { passive: false });
+    window.addEventListener('touchend', onPlayPointerUp);
+
+    document.getElementById('btn-back-to-overview').addEventListener('click', () => switchView('overview'));
+    document.getElementById('play-btn-back-list').addEventListener('click', () => switchView('overview'));
+    document.getElementById('btn-restart-play').addEventListener('click', () => beginLiveRunFromStep0());
+    document.getElementById('play-btn-next').addEventListener('click', () => beginLiveRunFromStep0());
+
+    // =========================================================================
+    // VIEW 3: COACH MODE PIN GATE & SCENARIO BUILDER
+    // =========================================================================
+    const modalPin = document.getElementById('modal-pin');
+    const inputPin = document.getElementById('input-coach-pin');
+    const pinErr = document.getElementById('pin-error-msg');
+
+    document.getElementById('btn-open-coach-gate').addEventListener('click', () => {
+        inputPin.value = '';
+        pinErr.classList.add('hidden');
+        modalPin.classList.remove('hidden');
+        modalPin.classList.add('flex');
+        setTimeout(() => inputPin.focus(), 50);
+    });
+
+    document.getElementById('btn-cancel-pin').addEventListener('click', () => {
+        modalPin.classList.add('hidden');
+        modalPin.classList.remove('flex');
+    });
+
+    function attemptUnlockCoach() {
+        if (inputPin.value.trim() === coachPin) {
+            modalPin.classList.add('hidden');
+            modalPin.classList.remove('flex');
+            openCoachMode();
+        } else {
+            pinErr.classList.remove('hidden');
+            inputPin.select();
+        }
+    }
+
+    document.getElementById('btn-submit-pin').addEventListener('click', attemptUnlockCoach);
+    inputPin.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptUnlockCoach();
+    });
+
+    // Change PIN Modal
+    const modalChangePin = document.getElementById('modal-change-pin');
+    document.getElementById('btn-open-pin-settings').addEventListener('click', () => {
+        document.getElementById('input-new-pin').value = coachPin;
+        modalChangePin.classList.remove('hidden');
+        modalChangePin.classList.add('flex');
+    });
+    document.getElementById('btn-cancel-change-pin').addEventListener('click', () => {
+        modalChangePin.classList.add('hidden');
+        modalChangePin.classList.remove('flex');
+    });
+    document.getElementById('btn-save-new-pin').addEventListener('click', async () => {
+        const val = document.getElementById('input-new-pin').value.trim();
+        if (val.length < 4) {
+            showToast('PIN-koden skal være mindst 4 tegn', '⚠️');
+            return;
+        }
+        coachPin = val;
+        if (isCloudReady && db) {
+            const metaDoc = doc(db, 'artifacts', cloudAppId, 'public', 'data', 'settings', 'coachMeta');
+            await setDoc(metaDoc, { pin: coachPin }, { merge: true });
+        }
+        modalChangePin.classList.add('hidden');
+        modalChangePin.classList.remove('flex');
+        showToast('Ny Coach PIN gemt! Husk at downloade HTML til GitHub.');
+    });
+
+    // GitHub / Cloud Setup Modal
+    const modalCloudSetup = document.getElementById('modal-cloud-setup');
+    document.getElementById('btn-open-cloud-setup').addEventListener('click', () => {
+        document.getElementById('firebase-config-error').classList.add('hidden');
+        if (activeFirebaseConfig) {
+            document.getElementById('input-firebase-config').value = JSON.stringify(activeFirebaseConfig, null, 2);
+        }
+        modalCloudSetup.classList.remove('hidden');
+        modalCloudSetup.classList.add('flex');
+    });
+    document.getElementById('btn-close-cloud-setup').addEventListener('click', () => {
+        modalCloudSetup.classList.add('hidden');
+        modalCloudSetup.classList.remove('flex');
+    });
+
+    document.getElementById('btn-connect-firebase').addEventListener('click', async () => {
+        const raw = document.getElementById('input-firebase-config').value.trim();
+        const errEl = document.getElementById('firebase-config-error');
+        if (!raw) {
+            errEl.textContent = 'Indsæt dit firebaseConfig-objekt først.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        try {
+            const cleaned = raw.replace(/^(const|let|var)\s+\w+\s*=\s*/, '').replace(/;\s*$/, '');
+            const parsed = Function('"use strict"; return (' + cleaned + ');')();
+            if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                throw new Error('Objektet mangler apiKey eller projectId.');
+            }
+            const ok = await initCloudConnection(parsed);
+            if (!ok) throw new Error('Kunne ikke oprette forbindelse til Firebase.');
+            for (const s of scenarios) {
+                await persistScenario(s);
+            }
+            errEl.classList.add('hidden');
+            modalCloudSetup.classList.add('hidden');
+            modalCloudSetup.classList.remove('flex');
+            downloadGitHubHTML();
+            showToast('Forbundet til Sky & index.html med nøgle downloadet!');
+        } catch (err) {
+            errEl.textContent = 'Fejl: ' + err.message;
+            errEl.classList.remove('hidden');
+        }
+    });
+
+    // =========================================================================
+    // ONE-CLICK STANDALONE HTML EXPORT FOR GITHUB PAGES
+    // =========================================================================
+    function downloadGitHubHTML() {
+        if (hasUnsavedChanges && editingScenario) {
+            const clean = normalizeScenario(editingScenario, editingScenario.docId);
+            const idx = scenarios.findIndex(s => s.docId === clean.docId);
+            if (idx >= 0) scenarios[idx] = clean;
+            else scenarios.push(clean);
+            scenarios.sort((a, b) => (a.id - b.id) || a.title.localeCompare(b.title));
+            hasUnsavedChanges = false;
+            document.getElementById('unsaved-badge').classList.add('hidden');
+            renderCoachScenarioStrip();
+        }
+
+        const fullDocHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const safeScenariosJson = JSON.stringify(scenarios, null, 2).replace(/<\/script>/gi, '<\\/script>');
+        const safeConfigJson = activeFirebaseConfig ? JSON.stringify(activeFirebaseConfig) : 'null';
+
+        const replacementBlock = [
+            '// EMBEDDED_CONFIG_START',
+            `    window.__EMBEDDED_COACH_PIN__ = ${JSON.stringify(coachPin)};`,
+            `    window.__EMBEDDED_FIREBASE_CONFIG__ = ${safeConfigJson};`,
+            `    window.__EMBEDDED_SCENARIOS__ = ${safeScenariosJson};`,
+            '    // EMBEDDED_CONFIG_END'
+        ].join('\n');
+
+        const updatedHtml = fullDocHtml.replace(
+            /\/\/ EMBEDDED_CONFIG_START[\s\S]*?\/\/ EMBEDDED_CONFIG_END/,
+            () => replacementBlock
+        );
+
+        const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast('index.html downloadet! Upload den til dit GitHub repo.', '⬇️');
+    }
+
+    document.getElementById('btn-download-github-html').addEventListener('click', downloadGitHubHTML);
+    document.getElementById('btn-modal-download-html').addEventListener('click', () => {
+        modalCloudSetup.classList.add('hidden');
+        modalCloudSetup.classList.remove('flex');
+        downloadGitHubHTML();
+    });
+
+    // =========================================================================
+    // COACH WORKSPACE MANAGEMENT
+    // =========================================================================
+    function markDirty() {
+        hasUnsavedChanges = true;
+        document.getElementById('unsaved-badge').classList.remove('hidden');
+    }
+
+    function clearDirty() {
+        hasUnsavedChanges = false;
+        document.getElementById('unsaved-badge').classList.add('hidden');
+    }
+
+    function openCoachMode() {
+        setupHiDPICanvas(editorCanvas, editorCtx);
+        if (!scenarios.length) {
+            scenarios = [getTemplate8v8WidthAndSupport()];
+        }
+        loadScenarioIntoEditor(scenarios[0]);
+        switchView('coach');
+    }
+
+    function loadScenarioIntoEditor(scenObj) {
+        editingScenario = normalizeScenario(deepClone(scenObj), scenObj.docId);
+        currentPhaseIdx = 0;
+        editMode = 'start';
+        editorAnim.active = false;
+        clearDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+    }
+
+    function renderCoachScenarioStrip() {
+        const listEl = document.getElementById('coach-scenario-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        scenarios.forEach(s => {
+            const isSelected = editingScenario && s.docId === editingScenario.docId;
+            const fmt = getScenarioFormatLabel(s);
+            const surfaceIcon = s.pitchType === 'indoor' ? '🏟️ ' : '';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = isSelected
+                ? 'px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm shrink-0 flex items-center gap-2 cursor-pointer'
+                : 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center gap-2 transition cursor-pointer';
+            btn.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-[10px] font-extrabold ${isSelected ? 'text-blue-200' : 'text-blue-700'}">${fmt}</span> <span>#${s.id} ${surfaceIcon}${escapeHTML(s.title)}</span>`;
+            btn.addEventListener('click', () => loadScenarioIntoEditor(s));
+            listEl.appendChild(btn);
+        });
+    }
+
+    document.getElementById('btn-exit-coach').addEventListener('click', () => switchView('overview'));
+
+    document.getElementById('btn-save-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        const saved = await persistScenario(editingScenario);
+        editingScenario = deepClone(saved);
+        clearDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+        showToast(
+            isCloudReady
+                ? `"${saved.title}" er gemt i skyen!`
+                : `"${saved.title}" opdateret! Husk '⬇️ Download HTML (GitHub)' for permanent lagring.`
+        );
+    });
+
+    document.getElementById('btn-new-scenario').addEventListener('click', async () => {
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const fresh = normalizeScenario({
+            docId: `scen_${Date.now()}`,
+            id: nextId,
+            pitchType: 'outdoor',
+            controlledPlayer: 3,
+            title: `Nyt 5-trins Scenarie #${nextId}`,
+            phases: [0, 1, 2, 3, 4].map(i => createBlankPhase(i, 8, 8, 3))
+        });
+        await persistScenario(fresh);
+        loadScenarioIntoEditor(fresh);
+        showToast('Nyt 5-trins scenarie oprettet');
+    });
+
+    document.getElementById('btn-duplicate-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const copy = normalizeScenario({
+            ...deepClone(editingScenario),
+            docId: `scen_${Date.now()}`,
+            id: nextId,
+            title: `${editingScenario.title} (Kopi)`
+        });
+        await persistScenario(copy);
+        loadScenarioIntoEditor(copy);
+        showToast('Scenarie duplikeret', '📋');
+    });
+
+    document.getElementById('btn-delete-scenario').addEventListener('click', async () => {
+        if (!editingScenario) return;
+        if (scenarios.length <= 1) {
+            showToast('Du skal beholde mindst ét scenarie i applikationen', '⚠️');
+            return;
+        }
+        const deletedTitle = editingScenario.title;
+        await removeScenarioFromStore(editingScenario.docId);
+        loadScenarioIntoEditor(scenarios[0]);
+        showToast(`"${deletedTitle}" blev slettet`, '🗑️');
+    });
+
+    document.getElementById('btn-coach-test').addEventListener('click', () => {
+        if (!editingScenario) return;
+        const testCopy = normalizeScenario(deepClone(editingScenario), editingScenario.docId);
+        startPlayerScenario(testCopy);
+    });
+
+    // =========================================================================
+    // EDITOR CANVAS RENDERING & DRAG-AND-DROP
+    // =========================================================================
+    function snapCoord(val, maxVal) {
+        let v = clamp(Math.round(val), 10, maxVal - 10);
+        if (snapToGrid) {
+            v = clamp(Math.round(v / 10) * 10, 10, maxVal - 10);
+        }
+        return v;
+    }
+
+    function getCurrentPhase() {
+        return editingScenario.phases[currentPhaseIdx];
+    }
+
+    function getActiveSnapshot() {
+        const phase = getCurrentPhase();
+        return editMode === 'start' ? phase.start : phase.end;
+    }
+
+    function getTeamCounts() {
+        const start = editingScenario.phases[0].start;
+        return {
+            attack: start.attack.length,
+            defense: start.defense.length
+        };
+    }
+
+    function setTeamCounts(newAtk, newDef) {
+        const atkTarget = clamp(newAtk, MIN_PLAYERS, MAX_PLAYERS);
+        const defTarget = clamp(newDef, MIN_PLAYERS, MAX_PLAYERS);
+
+        const adjustSnapshot = (snap) => {
+            while (snap.attack.length < atkTarget) {
+                const nextId = snap.attack.length + 1;
+                const pref = DEFAULT_ATTACK_SLOTS[nextId - 1] || { x: 200, y: 350 };
+                const pos = findSafePosition(snap, pref, DEFAULT_ATTACK_SLOTS);
+                snap.attack.push({ id: nextId, x: pos.x, y: pos.y });
+            }
+            if (snap.attack.length > atkTarget) snap.attack.length = atkTarget;
+            snap.attack.forEach((p, idx) => { p.id = idx + 1; });
+
+            while (snap.defense.length < defTarget) {
+                const nextId = snap.defense.length + 1;
+                const pref = DEFAULT_DEFENSE_SLOTS[nextId - 1] || { x: 200, y: 220 };
+                const pos = findSafePosition(snap, pref, DEFAULT_DEFENSE_SLOTS);
+                snap.defense.push({ id: nextId, x: pos.x, y: pos.y });
+            }
+            if (snap.defense.length > defTarget) snap.defense.length = defTarget;
+            snap.defense.forEach((p, idx) => { p.id = idx + 1; });
+        };
+
+        editingScenario.phases.forEach(ph => {
+            adjustSnapshot(ph.start);
+            adjustSnapshot(ph.end);
+        });
+        if (editingScenario.controlledPlayer > atkTarget) {
+            editingScenario.controlledPlayer = atkTarget;
+        }
+
+        markDirty();
+        syncCoachUI();
+    }
+
+    function renderEditor(timestamp) {
+        if (currentView === 'coach' && editingScenario) {
+            const phase = getCurrentPhase();
+            const isIndoor = editingScenario.pitchType === 'indoor';
+            const ctrlId = editingScenario.controlledPlayer;
+
+            editorCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+            drawField(editorCtx, snapToGrid && !editorAnim.active, isIndoor);
+
+            // Always draw target zone on editor canvas so coach can drag it anytime
+            drawTargetZone(editorCtx, phase.targetZone, 'neutral', false);
+
+            let drawSnap;
+            if (editorAnim.active) {
+                if (!editorAnim.startTime) editorAnim.startTime = timestamp;
+                const dur = phase.duration || DEFAULT_STEP_DURATION;
+                const t = Math.min((timestamp - editorAnim.startTime) / dur, 1);
+                drawSnap = interpolateSnapshots(phase.start, phase.end, easeInOutQuad(t));
+
+                if (t >= 1) {
+                    setTimeout(() => {
+                        editorAnim.active = false;
+                        document.getElementById('anim-indicator').classList.add('hidden');
+                    }, 350);
+                }
+            } else {
+                drawSnap = getActiveSnapshot();
+
+                if (editMode === 'end') {
+                    const startSnap = phase.start;
+                    renderSnapshot(editorCtx, startSnap, -1, false, { alpha: 0.28 });
+
+                    startSnap.attack.forEach((s, i) => {
+                        if (drawSnap.attack[i] && s.id !== ctrlId) {
+                            drawDashedArrow(editorCtx, s, drawSnap.attack[i], 'rgba(37, 99, 235, 0.85)', 14);
+                        }
+                    });
+                    startSnap.defense.forEach((s, i) => {
+                        if (drawSnap.defense[i]) {
+                            drawDashedArrow(editorCtx, s, drawSnap.defense[i], 'rgba(239, 68, 68, 0.85)', 14);
+                        }
+                    });
+                    drawDashedArrow(editorCtx, startSnap.ball, drawSnap.ball, isIndoor ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.95)', 9);
+                }
+            }
+
+            renderSnapshot(editorCtx, drawSnap, ctrlId, true, { alpha: 1 });
+        }
+
+        requestAnimationFrame(renderEditor);
+    }
+
+    function hitTestEditor(pt) {
+        const phase = getCurrentPhase();
+        const snap = getActiveSnapshot();
+
+        if (dist(pt, snap.ball) <= 13) {
+            return { kind: 'ball', index: 0, label: 'Bold' };
+        }
+        for (let i = snap.attack.length - 1; i >= 0; i--) {
+            if (dist(pt, snap.attack[i]) <= 16) {
+                return { kind: 'attack', index: i, label: `Spiller ${snap.attack[i].id}` };
+            }
+        }
+        for (let i = snap.defense.length - 1; i >= 0; i--) {
+            if (dist(pt, snap.defense[i]) <= 16) {
+                return { kind: 'defense', index: i, label: `Forsvarer F${snap.defense[i].id}` };
+            }
+        }
+        if (dist(pt, { x: phase.targetZone.x, y: phase.targetZone.y }) <= phase.targetZone.r) {
+            return { kind: 'zone', index: 0, label: `Mål-zone (${phase.targetZone.label})` };
+        }
+        return null;
+    }
+
+    function getTargetCoords(target) {
+        const snap = getActiveSnapshot();
+        if (target.kind === 'ball') return snap.ball;
+        if (target.kind === 'attack') return snap.attack[target.index];
+        if (target.kind === 'defense') return snap.defense[target.index];
+        if (target.kind === 'zone') return getCurrentPhase().targetZone;
+        return { x: 0, y: 0 };
+    }
+
+    function updateCoordDisplay(target, x, y) {
+        const el = document.getElementById('coord-display');
+        el.textContent = target ? `${target.label}: (x: ${x}, y: ${y})` : 'Træk spillere, bold eller mål-zone';
+    }
+
+    function onEditorPointerDown(e) {
+        if (currentView !== 'coach' || editorAnim.active) return;
+        const pt = getCanvasCoords(editorCanvas, e);
+        const hit = hitTestEditor(pt);
+        if (hit) {
+            if (e.cancelable) e.preventDefault();
+            dragTarget = hit;
+            editorCanvas.style.cursor = 'grabbing';
+            const obj = getTargetCoords(hit);
+            updateCoordDisplay(hit, obj.x, obj.y);
+        }
+    }
+
+    function onEditorPointerMove(e) {
+        if (currentView !== 'coach' || editorAnim.active) return;
+        const pt = getCanvasCoords(editorCanvas, e);
+
+        if (dragTarget) {
+            if (e.cancelable) e.preventDefault();
+            const sx = snapCoord(pt.x, LOGICAL_W);
+            const sy = snapCoord(pt.y, LOGICAL_H);
+            const obj = getTargetCoords(dragTarget);
+            if (obj) {
+                obj.x = sx;
+                obj.y = sy;
+                markDirty();
+                updateCoordDisplay(dragTarget, sx, sy);
+            }
+        } else {
+            const hit = hitTestEditor(pt);
+            editorCanvas.style.cursor = hit ? 'grab' : 'default';
+            if (hit) {
+                const obj = getTargetCoords(hit);
+                updateCoordDisplay(hit, obj.x, obj.y);
+            } else {
+                updateCoordDisplay(null);
+            }
+        }
+    }
+
+    function onEditorPointerUp() {
+        if (dragTarget) {
+            dragTarget = null;
+            editorCanvas.style.cursor = 'grab';
+        }
+    }
+
+    editorCanvas.addEventListener('mousedown', onEditorPointerDown);
+    window.addEventListener('mousemove', onEditorPointerMove);
+    window.addEventListener('mouseup', onEditorPointerUp);
+    editorCanvas.addEventListener('touchstart', onEditorPointerDown, { passive: false });
+    window.addEventListener('touchmove', onEditorPointerMove, { passive: false });
+    window.addEventListener('touchend', onEditorPointerUp);
+
+    function syncCoachUI() {
+        if (!editingScenario) return;
+        const phase = getCurrentPhase();
+        const counts = getTeamCounts();
+        const isIndoor = editingScenario.pitchType === 'indoor';
+
+        document.getElementById('input-scen-id').value = editingScenario.id;
+        document.getElementById('input-scen-title').value = editingScenario.title;
+
+        const btnOutdoor = document.getElementById('btn-pitch-outdoor');
+        const btnIndoor = document.getElementById('btn-pitch-indoor');
+        btnOutdoor.className = !isIndoor
+            ? 'py-1.5 px-3 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm cursor-pointer'
+            : 'py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+        btnIndoor.className = isIndoor
+            ? 'py-1.5 px-3 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm cursor-pointer'
+            : 'py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+
+        // Controlled player buttons (1..attackCount)
+        const actorWrap = document.getElementById('actor-buttons-container');
+        actorWrap.innerHTML = '';
+        for (let i = 1; i <= counts.attack; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = editingScenario.controlledPlayer === i
+                ? 'min-w-[34px] flex-1 py-1.5 px-2 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 shadow-sm transition cursor-pointer'
+                : 'min-w-[34px] flex-1 py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition cursor-pointer';
+            btn.textContent = `${i}`;
+            btn.addEventListener('click', () => {
+                editingScenario.controlledPlayer = i;
+                markDirty();
+                syncCoachUI();
+            });
+            actorWrap.appendChild(btn);
+        }
+
+        const teamLabel = `${counts.attack}v${counts.defense}`;
+        document.getElementById('canvas-team-badge').textContent = teamLabel;
+        document.getElementById('val-atk-count').textContent = counts.attack;
+        document.getElementById('val-def-count').textContent = counts.defense;
+        document.getElementById('legend-atk').textContent = counts.attack === 1 ? '1' : `1–${counts.attack}`;
+        document.getElementById('legend-def').textContent = counts.defense === 1 ? 'F1' : `F1–F${counts.defense}`;
+
+        document.getElementById('btn-atk-minus').disabled = counts.attack <= MIN_PLAYERS;
+        document.getElementById('btn-atk-plus').disabled = counts.attack >= MAX_PLAYERS;
+        document.getElementById('btn-def-minus').disabled = counts.defense <= MIN_PLAYERS;
+        document.getElementById('btn-def-plus').disabled = counts.defense >= MAX_PLAYERS;
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            const isMatch = btn.dataset.preset === `${counts.attack}-${counts.defense}`;
+            btn.className = isMatch
+                ? 'preset-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white border border-slate-900 shadow-sm transition cursor-pointer'
+                : 'preset-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer';
+        });
+
+        const tabsEl = document.getElementById('phase-tabs-container');
+        tabsEl.innerHTML = '';
+        editingScenario.phases.forEach((_, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = idx === currentPhaseIdx
+                ? 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm cursor-pointer'
+                : 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer';
+            btn.textContent = `Trin ${idx + 1}`;
+            btn.addEventListener('click', () => {
+                currentPhaseIdx = idx;
+                editMode = 'start';
+                editorAnim.active = false;
+                syncCoachUI();
+            });
+            tabsEl.appendChild(btn);
+        });
+
+        document.getElementById('btn-delete-phase').classList.toggle('hidden', editingScenario.phases.length <= 1);
+        document.getElementById('phase-num-badge').textContent = currentPhaseIdx + 1;
+        document.getElementById('select-step-duration').value = String(phase.duration || DEFAULT_STEP_DURATION);
+        document.getElementById('input-instruction').value = phase.instruction;
+
+        document.getElementById('input-zone-label').value = phase.targetZone.label || '';
+        document.getElementById('input-zone-radius').value = phase.targetZone.r || 38;
+        document.getElementById('val-zone-radius').textContent = `${phase.targetZone.r || 38}px`;
+        document.getElementById('input-fail-feedback').value = phase.failFeedback || '';
+
+        const ballWrap = document.getElementById('ball-to-player-container');
+        ballWrap.innerHTML = '';
+        for (let i = 1; i <= counts.attack; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer';
+            btn.textContent = `⚽ → ${i}`;
+            btn.addEventListener('click', () => {
+                const snap = getActiveSnapshot();
+                const target = snap.attack[i - 1];
+                if (target) {
+                    snap.ball.x = target.x;
+                    snap.ball.y = target.y;
+                    markDirty();
+                    showToast(`Bold flyttet til Spiller ${i}`, '⚽');
+                }
+            });
+            ballWrap.appendChild(btn);
+        }
+
+        const activeTabCls = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center';
+        const inactiveTabCls = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer text-center';
+        document.getElementById('tab-edit-start').className = editMode === 'start' ? activeTabCls : inactiveTabCls;
+        document.getElementById('tab-edit-end').className = editMode === 'end' ? activeTabCls : inactiveTabCls;
+
+        const badge = document.getElementById('canvas-mode-badge');
+        if (editMode === 'start') {
+            badge.textContent = '1. Start-positioner';
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+        } else {
+            badge.textContent = '2. Slut-positioner';
+            badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        }
+
+        document.getElementById('btn-copy-prev').disabled = currentPhaseIdx === 0;
+        document.getElementById('btn-copy-start-to-end').disabled = editMode === 'start';
+    }
+
+    // Bind Coach Controls
+    document.getElementById('input-scen-id').addEventListener('input', (e) => {
+        editingScenario.id = parseInt(e.target.value, 10) || 1;
+        markDirty();
+        renderCoachScenarioStrip();
+    });
+    document.getElementById('input-scen-title').addEventListener('input', (e) => {
+        editingScenario.title = e.target.value;
+        markDirty();
+        renderCoachScenarioStrip();
+    });
+    document.getElementById('chk-snap').addEventListener('change', (e) => {
+        snapToGrid = e.target.checked;
+    });
+
+    document.getElementById('btn-pitch-outdoor').addEventListener('click', () => {
+        editingScenario.pitchType = 'outdoor';
+        markDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+    });
+    document.getElementById('btn-pitch-indoor').addEventListener('click', () => {
+        editingScenario.pitchType = 'indoor';
+        markDirty();
+        renderCoachScenarioStrip();
+        syncCoachUI();
+    });
+
+    document.getElementById('btn-atk-minus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack - 1, c.defense);
+    });
+    document.getElementById('btn-atk-plus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack + 1, c.defense);
+    });
+    document.getElementById('btn-def-minus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack, c.defense - 1);
+    });
+    document.getElementById('btn-def-plus').addEventListener('click', () => {
+        const c = getTeamCounts(); setTeamCounts(c.attack, c.defense + 1);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const [a, d] = btn.dataset.preset.split('-').map(Number);
+            setTeamCounts(a, d);
+            showToast(`Holdopsætning sat til ${a}v${d}`, '👥');
+        });
+    });
+
+    document.getElementById('btn-add-phase').addEventListener('click', () => {
+        const counts = getTeamCounts();
+        const prev = editingScenario.phases[editingScenario.phases.length - 1];
+        const newPhase = createBlankPhase(editingScenario.phases.length, counts.attack, counts.defense, editingScenario.controlledPlayer);
+        if (prev && prev.end) {
+            newPhase.start = deepClone(prev.end);
+            const ctrlActor = newPhase.start.attack[editingScenario.controlledPlayer - 1];
+            if (ctrlActor) {
+                ctrlActor.x = prev.targetZone.x;
+                ctrlActor.y = prev.targetZone.y;
+            }
+            newPhase.end = deepClone(newPhase.start);
+            newPhase.targetZone.x = prev.targetZone.x;
+            newPhase.targetZone.y = Math.max(40, prev.targetZone.y - 40);
+        }
+        editingScenario.phases.push(newPhase);
+        currentPhaseIdx = editingScenario.phases.length - 1;
+        editMode = 'start';
+        markDirty();
+        syncCoachUI();
+        showToast(`Trin ${currentPhaseIdx + 1} tilføjet`);
+    });
+
+    document.getElementById('btn-delete-phase').addEventListener('click', () => {
+        if (editingScenario.phases.length <= 1) return;
+        editingScenario.phases.splice(currentPhaseIdx, 1);
+        currentPhaseIdx = Math.max(0, currentPhaseIdx - 1);
+        editMode = 'start';
+        markDirty();
+        syncCoachUI();
+        showToast('Trin slettet', '🗑️');
+    });
+
+    document.getElementById('select-step-duration').addEventListener('change', (e) => {
+        getCurrentPhase().duration = parseInt(e.target.value, 10) || DEFAULT_STEP_DURATION;
+        markDirty();
+    });
+    document.getElementById('input-instruction').addEventListener('input', (e) => {
+        getCurrentPhase().instruction = e.target.value;
+        markDirty();
+    });
+    document.getElementById('input-zone-label').addEventListener('input', (e) => {
+        getCurrentPhase().targetZone.label = e.target.value;
+        markDirty();
+    });
+    document.getElementById('input-zone-radius').addEventListener('input', (e) => {
+        const r = parseInt(e.target.value, 10);
+        getCurrentPhase().targetZone.r = r;
+        document.getElementById('val-zone-radius').textContent = `${r}px`;
+        markDirty();
+    });
+    document.getElementById('input-fail-feedback').addEventListener('input', (e) => {
+        getCurrentPhase().failFeedback = e.target.value;
+        markDirty();
+    });
+
+    document.getElementById('btn-snap-zone-to-end').addEventListener('click', () => {
+        const ph = getCurrentPhase();
+        const actorEnd = ph.end.attack[editingScenario.controlledPlayer - 1] || ph.end.attack[0];
+        if (actorEnd) {
+            ph.targetZone.x = actorEnd.x;
+            ph.targetZone.y = actorEnd.y;
+            markDirty();
+            showToast('Mål-zone placeret på spillerens slut-position', '🎯');
+        }
+    });
+
+    document.getElementById('tab-edit-start').addEventListener('click', () => { editMode = 'start'; syncCoachUI(); });
+    document.getElementById('tab-edit-end').addEventListener('click', () => { editMode = 'end'; syncCoachUI(); });
+
+    document.getElementById('btn-copy-prev').addEventListener('click', () => {
+        if (currentPhaseIdx === 0) return;
+        const prev = editingScenario.phases[currentPhaseIdx - 1];
+        const ph = getCurrentPhase();
+        ph.start = deepClone(prev.end);
+        const ctrlActor = ph.start.attack[editingScenario.controlledPlayer - 1];
+        if (ctrlActor) {
+            ctrlActor.x = prev.targetZone.x;
+            ctrlActor.y = prev.targetZone.y;
+        }
+        editMode = 'start';
+        markDirty();
+        syncCoachUI();
+        showToast('Start-positioner hentet fra forrige trins slut');
+    });
+
+    document.getElementById('btn-copy-start-to-end').addEventListener('click', () => {
+        if (editMode === 'start') return;
+        const ph = getCurrentPhase();
+        ph.end = deepClone(ph.start);
+        markDirty();
+        showToast('Start-positioner kopieret til slut');
+    });
+
+    document.getElementById('btn-preview-anim').addEventListener('click', () => {
+        editorAnim.active = true;
+        editorAnim.startTime = 0;
+        document.getElementById('anim-indicator').classList.remove('hidden');
+    });
+
+    // =========================================================================
+    // IMPORT / TEMPLATES MODAL
+    // =========================================================================
+    const modalImport = document.getElementById('modal-import');
+    const closeImport = () => {
+        modalImport.classList.add('hidden');
+        modalImport.classList.remove('flex');
+        document.getElementById('import-error').classList.add('hidden');
+    };
+    document.getElementById('btn-open-import').addEventListener('click', () => {
+        document.getElementById('import-code-area').value = '';
+        document.getElementById('import-error').classList.add('hidden');
+        modalImport.classList.remove('hidden');
+        modalImport.classList.add('flex');
+    });
+    document.getElementById('btn-close-import').addEventListener('click', closeImport);
+    document.getElementById('btn-close-import-2').addEventListener('click', closeImport);
+
+    async function createFromTemplate(tplFactory, toastLabel) {
+        const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+        const fresh = normalizeScenario({
+            ...tplFactory(),
+            docId: `scen_${Date.now()}`,
+            id: nextId
+        });
+        await persistScenario(fresh);
+        loadScenarioIntoEditor(fresh);
+        closeImport();
+        showToast(toastLabel);
+    }
+
+    document.getElementById('btn-tpl-8v8').addEventListener('click', () => createFromTemplate(getTemplate8v8WidthAndSupport, 'Ny 8v8 Bredde-skabelon oprettet'));
+    document.getElementById('btn-tpl-def8v8').addEventListener('click', () => createFromTemplate(getTemplate8v8DefensiveShift, 'Ny 8v8 Forskydning-skabelon oprettet'));
+    document.getElementById('btn-tpl-indoor').addEventListener('click', () => createFromTemplate(getTemplateIndoor5v5Rotation, 'Ny Indendørs 5v5-skabelon oprettet'));
+    document.getElementById('btn-tpl-blank8').addEventListener('click', () => {
+        createFromTemplate(() => ({
+            id: 1,
+            pitchType: 'outdoor',
+            controlledPlayer: 3,
+            title: 'Nyt 8v8 Positionerings-scenarie (5 trin)',
+            phases: [0, 1, 2, 3, 4].map(i => createBlankPhase(i, 8, 8, 3))
+        }), 'Nyt tomt 5-trins scenarie oprettet');
+    });
+
+    document.getElementById('btn-do-import').addEventListener('click', async () => {
+        const rawText = document.getElementById('import-code-area').value.trim();
+        const errEl = document.getElementById('import-error');
+        if (!rawText) {
+            errEl.textContent = 'Indsæt venligst kode først.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        try {
+            const cleaned = rawText.replace(/,\s*$/, '');
+            const parsed = Function('"use strict"; return (' + cleaned + ');')();
+            if (!parsed || !Array.isArray(parsed.phases) || parsed.phases.length === 0) {
+                throw new Error('Objektet skal indeholde et "phases"-array.');
+            }
+            const nextId = scenarios.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+            const imported = normalizeScenario({
+                ...parsed,
+                docId: `scen_${Date.now()}`,
+                id: Number(parsed.id) || nextId
+            });
+            await persistScenario(imported);
+            loadScenarioIntoEditor(imported);
+            closeImport();
+            showToast(`"${imported.title}" importeret!`);
+        } catch (err) {
+            errEl.textContent = 'Kunne ikke læse koden: ' + err.message;
+            errEl.classList.remove('hidden');
+        }
+    });
+
+    // =========================================================================
+    // BOOTSTRAP APPLICATION
+    // =========================================================================
+    renderOverviewGrid();
+    requestAnimationFrame(renderEditor);
+    initCloudConnection(null);
+</script>
+</body>
+</html>
